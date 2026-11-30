@@ -279,9 +279,13 @@ class EmissorNotaService
         
         $dataSN = new DPSDataSnDTO(
             ambiente: $empresa->ambiente_emissao == 'HOMOLOGACAO' ? 2 : 1,
-            //dataEmissao: Carbon::now('America/Sao_Paulo')->format('Y-m-d\TH:i:sP'),
-            dataEmissao:Carbon::parse($dados['data_competencia'])
-                ->setTimeFromTimeString(now()->format('H:i:s'))
+            dataEmissao: Carbon::parse(
+                $dados['data_competencia'],
+                'America/Sao_Paulo'
+            )
+                ->setTimeFromTimeString(
+                    Carbon::now('America/Sao_Paulo')->format('H:i:s')
+                )
                 ->format('Y-m-d\TH:i:sP'),
             serie: $empresa->serie_dps,
             numDps: $numeroProximoDPS,
