@@ -31,7 +31,7 @@
             ['sem', 'Sem certificado', 'sem'],
         ];
 
-        $whatsapp = 'https://wa.me/5562984018589?text=';
+        $whatsapp = 'https://wa.me/' . config('suporte.whatsapp') . '?text=';
     @endphp
 
     <div class="py-10 mx-auto w-full sm:px-6 lg:px-8">

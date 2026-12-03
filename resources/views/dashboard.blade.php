@@ -506,7 +506,7 @@
                         </p>
 
                         <!-- Botão -->
-                        <a href="https://wa.me/5562984018589?text=Ol%C3%A1%21%20Quero%20renovar%20meu%20Certificado%20Digital%20por%20R%24%20149%2C90%20e%20ganhar%201%20ano%20de%20licen%C3%A7a."
+                        <a href="https://wa.me/{{ config('suporte.whatsapp') }}?text=Ol%C3%A1%21%20Quero%20renovar%20meu%20Certificado%20Digital%20por%20R%24%20149%2C90%20e%20ganhar%201%20ano%20de%20licen%C3%A7a."
                             target="_blank"
                             rel="noopener noreferrer"
                             class="group mt-6 flex w-full items-center justify-center
@@ -744,7 +744,7 @@
 
                         <p class="mt-2 text-sm font-semibold"
                         style="color: #374151;">
-                            (62) 98401-8589
+                            {{ config('suporte.telefone_exibicao') }}
                         </p>
 
                         <div class="mt-3 inline-flex items-center gap-2 text-xs font-medium"
@@ -757,7 +757,7 @@
                 </div>
 
                 {{-- BOTÃO WHATSAPP --}}
-                <a href="https://wa.me/5562984018589?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20t%C3%A9cnico"
+                <a href="https://wa.me/{{ config('suporte.whatsapp') }}?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20t%C3%A9cnico"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-bold shadow-sm transition hover:opacity-90"
@@ -859,7 +859,7 @@
         }
     </style>
 
-    <a href="https://wa.me/5562984018589?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20t%C3%A9cnico"
+    <a href="https://wa.me/{{ config('suporte.whatsapp') }}?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20t%C3%A9cnico"
        target="_blank"
        rel="noopener noreferrer"
        class="suporte-fab"
