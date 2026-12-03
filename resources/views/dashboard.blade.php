@@ -784,5 +784,97 @@
             Área do Cliente · Gestão de Notas Fiscais de Serviços
         </p>
 
+        {{-- Espaço para o botão flutuante não cobrir o conteúdo final --}}
+        <div style="height: 5rem;" aria-hidden="true"></div>
+
     </div>
+
+    {{-- BOTÃO FLUTUANTE DE SUPORTE (WHATSAPP) --}}
+    <style>
+        .suporte-fab {
+            position: fixed;
+            right: 1.5rem;
+            bottom: 1.5rem;
+            z-index: 5; /* abaixo do overlay do menu mobile (z-10) e dos modais */
+            display: inline-flex;
+            align-items: center;
+            gap: .625rem;
+            padding: .875rem;
+            border-radius: 9999px;
+            background-color: #16a34a;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: .95rem;
+            box-shadow: 0 10px 25px -5px rgba(22, 163, 74, .45), 0 8px 10px -6px rgba(0, 0, 0, .15);
+            transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease;
+        }
+        .suporte-fab:hover,
+        .suporte-fab:focus {
+            background-color: #15803d;
+            transform: translateY(-3px);
+            box-shadow: 0 14px 30px -5px rgba(22, 163, 74, .55), 0 8px 10px -6px rgba(0, 0, 0, .2);
+            outline: none;
+        }
+        .suporte-fab:focus-visible {
+            box-shadow: 0 0 0 4px rgba(22, 163, 74, .35);
+        }
+        .suporte-fab__icone {
+            position: relative;
+            display: flex;
+            width: 2rem;
+            height: 2rem;
+            align-items: center;
+            justify-content: center;
+        }
+        .suporte-fab__icone::before {
+            content: "";
+            position: absolute;
+            inset: -.6rem;
+            border-radius: 9999px;
+            background-color: rgba(255, 255, 255, .35);
+            animation: suporte-fab-pulso 2s cubic-bezier(0, 0, .2, 1) infinite;
+        }
+        .suporte-fab__texto {
+            display: none;
+            padding-right: .5rem;
+            line-height: 1.1;
+        }
+        .suporte-fab__texto small {
+            display: block;
+            font-size: .7rem;
+            font-weight: 600;
+            opacity: .9;
+        }
+        @media (min-width: 640px) {
+            .suporte-fab { padding: .75rem 1.25rem .75rem .875rem; }
+            .suporte-fab__texto { display: block; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .suporte-fab, .suporte-fab:hover { transition: none; transform: none; }
+            .suporte-fab__icone::before { animation: none; }
+        }
+        @keyframes suporte-fab-pulso {
+            0%   { transform: scale(.6); opacity: .9; }
+            80%, 100% { transform: scale(1.4); opacity: 0; }
+        }
+    </style>
+
+    <a href="https://wa.me/5562984018589?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20t%C3%A9cnico"
+       target="_blank"
+       rel="noopener noreferrer"
+       class="suporte-fab"
+       aria-label="Falar com o suporte técnico pelo WhatsApp"
+       title="Suporte técnico · Seg a Sex, 08h às 17h">
+
+        <span class="suporte-fab__icone">
+            <svg style="position: relative; width: 1.75rem; height: 1.75rem;" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20.52 3.48A11.8 11.8 0 0012.12 0C5.58 0 .25 5.33.25 11.87c0 2.09.55 4.13 1.59 5.94L.15 24l6.34-1.66a11.88 11.88 0 005.63 1.43h.01c6.54 0 11.87-5.33 11.87-11.87a11.8 11.8 0 00-3.48-8.42zM12.13 21.75a9.9 9.9 0 01-5.04-1.38l-.36-.21-3.76.98 1-3.66-.24-.38a9.84 9.84 0 01-1.51-5.23c0-5.45 4.44-9.89 9.9-9.89a9.82 9.82 0 016.99 2.9 9.82 9.82 0 012.89 6.99c0 5.45-4.44 9.88-9.87 9.88z"/>
+            </svg>
+        </span>
+
+        <span class="suporte-fab__texto">
+            Suporte
+            <small>Fale pelo WhatsApp</small>
+        </span>
+    </a>
 </x-app-layout>
