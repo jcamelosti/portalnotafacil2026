@@ -243,13 +243,14 @@ class Utilitarios
     }
 
     public static function sendMessage($messagem) {
-        $token = "8269207890:AAHrjuGzKPjlWMrEjl0NiwaNe4WecMTnpcA";
-        
-        $chatsIds = [
-            "6582419759",
-            "7011003487"
-        ];
-        
+        $token = config('services.telegram.token');
+        $chatsIds = config('services.telegram.chat_ids', []);
+
+        if (empty($token) || empty($chatsIds)) {
+            \Illuminate\Support\Facades\Log::warning('Telegram não configurado (TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_IDS); mensagem não enviada.');
+            return null;
+        }
+
         $url = "https://api.telegram.org/bot{$token}/sendMessage";
 
         foreach ($chatsIds as $chatId) {

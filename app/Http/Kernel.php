@@ -67,5 +67,6 @@ class Kernel extends HttpKernel
         'controle.licenca' => \App\Http\Middleware\ValidateLicenseMiddleware::class,
         'dados.faturamento' => \App\Http\Middleware\EnsureDadosFaturamento::class,//atualizar dados do Faturamento - Meu Cliente
         'checar.acesso.empresa' => \App\Http\Middleware\VerificarAcessoEmpresa::class,
+        'onboarding.cliente' => \App\Http\Middleware\EnsureOnboardingCliente::class,//WhatsApp do usuário + primeira empresa
     ];
 }

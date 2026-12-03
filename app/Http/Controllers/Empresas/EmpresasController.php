@@ -271,9 +271,9 @@ class EmpresasController extends Controller
             SincronizarAtividadesCnaeJob::dispatch($empresa->id);
 
 
-            Utilitarios::sendMessage('Nova empresa cadastrada: ' . $empresa->razao_social . ' - CNPJ: ' . $empresa->cpf_cnpj . ' - Usuário: ' . auth()->user()->id . '  ' .auth()->user()->name);
+            Utilitarios::sendMessage('Nova empresa cadastrada: ' . $empresa->razao_social . ' - CNPJ: ' . $empresa->cpf_cnpj . ' - Usuário: ' . auth()->user()->id . '  ' .auth()->user()->name . ' - WhatsApp: ' . (auth()->user()->whatsapp ?: 'não informado'));
 
-            session()->flash('message', 'Registro Inserido com Sucesso.');
+            session()->flash('message', 'Empresa cadastrada com sucesso. Agora fale com o suporte para configurarmos a emissão de notas fiscais.');
         } else {
             session()->flash('message', 'Não foi possível adicionar a Empresa. Tente novamente');
             return redirect()->back();
@@ -363,6 +363,7 @@ class EmpresasController extends Controller
             'tipos_regime_esp_trib_mun' => $tipos_regime_esp_trib_mun,
             'reg_esp_trib' => $regimeEspecialTributacaoList,
             'regimes' => $regimes,
+            'pendenciasParametrizacao' => $empresa->pendenciasParametrizacao(),
         ]);
     }
 

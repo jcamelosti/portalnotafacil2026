@@ -4,6 +4,7 @@ use App\Http\Controllers\Emissor\CertificadoController;
 use App\Http\Controllers\Emissor\DadosFaturamentoController;
 use App\Http\Controllers\Emissor\DanfseController;
 use App\Http\Controllers\Emissor\DashboardController;
+use App\Http\Controllers\Emissor\MeuCadastroController;
 use App\Http\Controllers\Emissor\NfseNacional;
 use App\Http\Controllers\Emissor\NotaController;
 use App\Http\Controllers\Emissor\TesteNfeNacionalController;
@@ -105,8 +106,12 @@ Route::post('/webhook/infinitepay/capture', [InfinitePayWebHookController::class
 Route::get('/testes/spedy', [TestSpedyController::class, 'index'])->name('spedy.testes');
 Route::get('/testes/focunfe', [TesteNfeNacionalController::class, 'cadastraEmpresaFocuNfe'])->name('focunfse.testes');
 
-Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca', 'dados.faturamento', 'checar.acesso.empresa']], function () {
+Route::group(['middleware' => ['auth:sanctum', 'verified', 'onboarding.cliente', 'controle.licenca', 'dados.faturamento', 'checar.acesso.empresa']], function () {
     Route::group(['prefix' => 'c'], function() {
+        //Meu Cadastro (WhatsApp do usuário)
+        Route::get('meu-cadastro', [MeuCadastroController::class, 'edit'])->name('meu-cadastro.edit');
+        Route::put('meu-cadastro', [MeuCadastroController::class, 'update'])->name('meu-cadastro.update');
+
         Route::get('/pagamento-realizado', [DashboardController::class, 'pagamentoRealizado'])->name('pagamentoRealizado');
         /*Route::get('/trazernotas/{empresaId}', [\App\Http\Controllers\Emissor\NotaController::class, 'getNotasEmpresa'])->name('sincnotasempresa');
         Route::get('/sinc/notas/{empresaId}', [\App\Http\Controllers\Emissor\NotaController::class, 'sincronizarNotasRecentes'])->name('sincronizarNotasRecentes');*/
