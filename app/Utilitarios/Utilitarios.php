@@ -95,7 +95,8 @@ class Utilitarios
             'txtMunicipal',
             'percentualTribFederal',
             'percentualTribEstadual',
-            'percentualTribMunicipal'
+            'percentualTribMunicipal',
+            'aliquotaIss'
         ];
 
         $semPontuacao = [
@@ -216,6 +217,10 @@ class Utilitarios
             $resposta = curl_exec($curl);
             $result = json_decode($resposta);
 
+            if($result->status == 'ERROR'){
+                return [];
+            }
+
             $empresa['cpf_cnpj'] = $cnpj;
             $empresa['razao_social'] = !empty($result->nome) ? $result->nome : '';
             $empresa['nome_fantasia'] = !empty($result->fantasia) ? $result->fantasia : '';
@@ -233,19 +238,19 @@ class Utilitarios
         
             return $empresa;
         }catch(\Exception $e){
-            dd($e->getMessage());
             return [];
         }        
     }
 
     public static function sendMessage($messagem) {
-        $token = "8269207890:AAHrjuGzKPjlWMrEjl0NiwaNe4WecMTnpcA";
-        
-        $chatsIds = [
-            "6582419759",
-            "7011003487"
-        ];
-        
+        $token = config('services.telegram.token');
+        $chatsIds = config('services.telegram.chat_ids', []);
+
+        if (empty($token) || empty($chatsIds)) {
+            \Illuminate\Support\Facades\Log::warning('Telegram não configurado (TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_IDS); mensagem não enviada.');
+            return null;
+        }
+
         $url = "https://api.telegram.org/bot{$token}/sendMessage";
 
         foreach ($chatsIds as $chatId) {
@@ -363,5 +368,27 @@ class Utilitarios
         $valor = str_replace(',', '.', $valor);
 
         return $valor;
+    }
+
+    public static function obterTributosRetidos(int $tipo): array
+    {
+        $regras = [
+            '0' => ['pis' => false, 'cofins' => false, 'csll' => false],
+            '1' => ['pis' => true,  'cofins' => true,  'csll' => false],
+            '2' => ['pis' => false, 'cofins' => false, 'csll' => false],
+            '3' => ['pis' => true,  'cofins' => true,  'csll' => true],
+            '4' => ['pis' => true,  'cofins' => true,  'csll' => false],
+            '5' => ['pis' => true,  'cofins' => false, 'csll' => false],
+            '6' => ['pis' => false, 'cofins' => true,  'csll' => false],
+            '7' => ['pis' => false, 'cofins' => true,  'csll' => true],
+            '8' => ['pis' => false, 'cofins' => false, 'csll' => true],
+            '9' => ['pis' => true,  'cofins' => false, 'csll' => true],
+        ];
+
+        return $regras[(string) $tipo] ?? [
+            'pis' => false,
+            'cofins' => false,
+            'csll' => false,
+        ];
     }
 }

@@ -1,6 +1,7 @@
 <?php
 namespace JCamelo\NfseNacionalLib\Services;
 
+use Exception;
 use Illuminate\Support\Facades\Log;
 use JCamelo\NfseNacionalLib\DTO\CadastroDTO;
 use JCamelo\NfseNacionalLib\Manager\CertificateManager;
@@ -32,9 +33,9 @@ class ISSNetService
             $cert
         );
 
-        /*Log::info($response);
+        //Log::info($response);
 
-        $response = preg_replace("/(<\/?)(\w+):([^>]*>)/", "$1$2$3", $response);
+        /*$response = preg_replace("/(<\/?)(\w+):([^>]*>)/", "$1$2$3", $response);
         $retorno = simplexml_load_string( $response );
         
         return $retorno;*/
@@ -166,6 +167,10 @@ class ISSNetService
 
         Log::info("DADOS CADASTRAIS");
         Log::info($response);
+
+        if(empty($response) || is_null($response)){
+            throw new Exception("Não foi possível consultar os Dados Cadastrais");
+        }
 
         $cadastroXml = $this->extractCadastro($response);
         
@@ -338,8 +343,9 @@ class ISSNetService
             $soap,
             $cert
         );
-
-        dd($this->parse($response));
+        
+        return $response;
+        //return $this->parse($response);
     }
 
     public function consultarNfseServicosTomados(string $xml, int $empresaId){

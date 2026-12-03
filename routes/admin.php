@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\CertificadoController;
 use App\Http\Controllers\Admin\CodTribMunCodTribNacController;
 use App\Http\Controllers\Admin\EmpresaAtividadeController;
 use App\Http\Controllers\Admin\EmpresaCnaeController;
@@ -28,6 +30,7 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca']],
         Route::get('/', function () {
             return redirect()->route('admin.faturas.index');
         });
+        Route::get('dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('autenticar/usuario/{id}', [UsuariosController::class, 'autenticar'])->name('usuarios.autenticar');
         //Route::resource('photos', PhotoController::class);
         Route::resource('empresas', EmpresasController::class);
@@ -89,16 +92,22 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca']],
                 )->name('empresa-nbs.update');
             });
 
+        Route::get('usuarios/{usuario}/excluir', [UsuariosController::class, 'confirmarExclusao'])->name('usuarios.excluir');
         Route::resource('usuarios', UsuariosController::class);
         Route::resource('empresa-cnaes', EmpresaCnaeController::class);
         Route::resource('empresa-atividades', EmpresaAtividadeController::class);
-        Route::resource('licencas', LicencaController::class);
-        Route::resource('faturas', FaturaController::class);
+        // Rotas específicas de licenças ANTES do resource, para não serem capturadas por licencas/{empresa}
         Route::group(['prefix' => 'licencas', 'as'=>'licencas.'], function () {
             Route::get('/licenca/{id}', [LicencaController::class, 'licenca'])->name('licenca');
             Route::get('renovar/{id}', [LicencaController::class, 'renovar'])->name('renovar');
             Route::get('vencimentos', [LicencaController::class, 'vencimentosLicencas'])->name('vencimentos');
-        });     
+        });
+        // Gestão de Licenças: o parâmetro é o ID da EMPRESA (empresas sem licença também podem ser editadas)
+        Route::resource('licencas', LicencaController::class)
+            ->only(['index', 'edit', 'update'])
+            ->parameters(['licencas' => 'empresa']);
+        Route::get('certificados', [CertificadoController::class, 'index'])->name('certificados.index');
+        Route::resource('faturas', FaturaController::class);
         Route::resource('notas', NotaController::class);
         Route::get('notas/consultar-url/{nota}', [NotaController::class, 'obterUrlNfse'])->name('notas.consultar-url');     
         Route::resource('protocolos', ProtocoloController::class);    

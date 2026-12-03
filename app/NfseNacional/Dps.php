@@ -117,14 +117,14 @@ class Dps implements DpsInterface
     public function render(stdClass $std = null)
     {
         if ($this->dom->hasChildNodes()) {
-            $this->dom = new Dom('1.0', 'UTF-8');
+            $this->dom = new DomImprovedSafe('1.0', 'UTF-8');
             $this->dom->preserveWhiteSpace = false;
             $this->dom->formatOutput = false;
         }
 
         $this->init($std);
         $this->dps = $this->dom->createElement('DPS');
-        $this->dps->setAttribute('versao', '1.00');
+        $this->dps->setAttribute('versao', '1.01');
         $this->dps->setAttribute('xmlns', 'http://www.sped.fazenda.gov.br/nfse');
 
         $infdps_inner = $this->dom->createElement('infDPS');
@@ -172,6 +172,16 @@ class Dps implements DpsInterface
             $this->std->infdps->tpemit,
             true
         );
+
+        if(isset($this->std->infdps->finnfse) && $this->std->infdps->finnfse !== '') {
+            $this->dom->addChild(
+                $infdps_inner,
+                'finNFSe',
+                $this->std->infdps->finnfse,
+                true
+            );
+        }
+
         if (isset($this->std->infdps->cmotivoemisti)) {
             $this->dom->addChild(
                 $infdps_inner,
@@ -576,12 +586,14 @@ class Dps implements DpsInterface
                 true
             );
         }
+        
         $this->dom->addChild(
             $cserv_inner,
             'xDescServ',
             $this->std->infdps->serv->cserv->xdescserv,
             true
         );
+
         if (isset($this->std->infdps->serv->cserv->cnbs)) {
             $this->dom->addChild(
                 $cserv_inner,
@@ -602,98 +614,99 @@ class Dps implements DpsInterface
         //TODO Fazer grupo comExt
         //TODO Fazer grupo lsadppu
         //TODO Fazer grupo obra
-if (isset($this->std->infdps->serv->atvevento)) {
-    $atvEvento_inner = $this->dom->createElement('atvEvento');
-    $serv_inner->appendChild($atvEvento_inner);
+        if (isset($this->std->infdps->serv->atvevento)) {
+            $atvEvento_inner = $this->dom->createElement('atvEvento');
+            $serv_inner->appendChild($atvEvento_inner);
 
-    // Campo: xNome
-    if (isset($this->std->infdps->serv->atvevento->xnome)) {
-        $this->dom->addChild(
-            $atvEvento_inner,
-            'xNome',
-            $this->std->infdps->serv->atvevento->xnome,
-            true
-        );
-    }
+            // Campo: xNome
+            if (isset($this->std->infdps->serv->atvevento->xnome)) {
+                $this->dom->addChild(
+                    $atvEvento_inner,
+                    'xNome',
+                    $this->std->infdps->serv->atvevento->xnome,
+                    true
+                );
+            }
 
-    // Campo: dtIni
-    if (isset($this->std->infdps->serv->atvevento->dtini)) {
-        $this->dom->addChild(
-            $atvEvento_inner,
-            'dtIni',
-            $this->std->infdps->serv->atvevento->dtini,
-            true
-        );
-    }
+            // Campo: dtIni
+            if (isset($this->std->infdps->serv->atvevento->dtini)) {
+                $this->dom->addChild(
+                    $atvEvento_inner,
+                    'dtIni',
+                    $this->std->infdps->serv->atvevento->dtini,
+                    true
+                );
+            }
 
-    // Campo: dtFim
-    if (isset($this->std->infdps->serv->atvevento->dtfim)) {
-        $this->dom->addChild(
-            $atvEvento_inner,
-            'dtFim',
-            $this->std->infdps->serv->atvevento->dtfim,
-            true
-        );
-    }
+            // Campo: dtFim
+            if (isset($this->std->infdps->serv->atvevento->dtfim)) {
+                $this->dom->addChild(
+                    $atvEvento_inner,
+                    'dtFim',
+                    $this->std->infdps->serv->atvevento->dtfim,
+                    true
+                );
+            }
 
-    // Endereço do evento
-    if (isset($this->std->infdps->serv->atvevento->end)) {
-        $end_evento_inner = $this->dom->createElement('end');
-        $atvEvento_inner->appendChild($end_evento_inner);
+            // Endereço do evento
+            if (isset($this->std->infdps->serv->atvevento->end)) {
+                $end_evento_inner = $this->dom->createElement('end');
+                $atvEvento_inner->appendChild($end_evento_inner);
 
-        if (isset($this->std->infdps->serv->atvevento->end->cep)) {
-            $this->dom->addChild(
-                $end_evento_inner,
-                'CEP',
-                $this->std->infdps->serv->atvevento->end->cep,
-                true
-            );
+                if (isset($this->std->infdps->serv->atvevento->end->cep)) {
+                    $this->dom->addChild(
+                        $end_evento_inner,
+                        'CEP',
+                        $this->std->infdps->serv->atvevento->end->cep,
+                        true
+                    );
+                }
+
+                if (isset($this->std->infdps->serv->atvevento->end->xlgr)) {
+                    $this->dom->addChild(
+                        $end_evento_inner,
+                        'xLgr',
+                        $this->std->infdps->serv->atvevento->end->xlgr,
+                        true
+                    );
+                }
+
+                if (isset($this->std->infdps->serv->atvevento->end->nro)) {
+                    $this->dom->addChild(
+                        $end_evento_inner,
+                        'nro',
+                        $this->std->infdps->serv->atvevento->end->nro,
+                        true
+                    );
+                }
+
+                if (isset($this->std->infdps->serv->atvevento->end->xbairro)) {
+                    $this->dom->addChild(
+                        $end_evento_inner,
+                        'xBairro',
+                        $this->std->infdps->serv->atvevento->end->xbairro,
+                        true
+                    );
+                }
+            }
         }
-
-        if (isset($this->std->infdps->serv->atvevento->end->xlgr)) {
-            $this->dom->addChild(
-                $end_evento_inner,
-                'xLgr',
-                $this->std->infdps->serv->atvevento->end->xlgr,
-                true
-            );
-        }
-
-        if (isset($this->std->infdps->serv->atvevento->end->nro)) {
-            $this->dom->addChild(
-                $end_evento_inner,
-                'nro',
-                $this->std->infdps->serv->atvevento->end->nro,
-                true
-            );
-        }
-
-        if (isset($this->std->infdps->serv->atvevento->end->xbairro)) {
-            $this->dom->addChild(
-                $end_evento_inner,
-                'xBairro',
-                $this->std->infdps->serv->atvevento->end->xbairro,
-                true
-            );
-        }
-    }
-}
         //TODO Fazer grupo explRod
+
         //TODO Fazer grupo infoCompl
-
-
-        if (isset($this->std->infdps->serv->infocompl->xinfcomp)) {
+        if (isset($this->std->infdps->serv->cserv->infocompl)) {
             $infocompl_inner = $this->dom->createElement('infoCompl');
             $serv_inner->appendChild($infocompl_inner);
 
-            $this->dom->addChild(
-                $cserv_inner,
-                'cTribNac',
-                $this->std->infdps->serv->infocompl->xinfcomp,
-                true
-            );
+            if(isset($this->std->infdps->serv->cserv->infocompl->xinfcomp) || strlen($this->std->infdps->serv->cserv->infocompl->xinfcomp) > 0){
+                $this->dom->addChild(
+                    $infocompl_inner,
+                    'xInfComp',
+                    $this->std->infdps->serv->cserv->infocompl->xinfcomp,
+                    true
+                );
+            }
         }
-
+        
         $valores_inner = $this->dom->createElement('valores');
         $infdps_inner->appendChild($valores_inner);
         $vservprest_inner = $this->dom->createElement('vServPrest');
@@ -737,7 +750,21 @@ if (isset($this->std->infdps->serv->atvevento)) {
             );
         }
 
-        if (isset($this->std->infdps->valores->trib->tribmun->paliq)) {
+        if (
+            $this->std->infdps->prest->regtrib->opsimpnac == 3 &&
+            $this->std->infdps->prest->regtrib->regaptribsn == 1 &&
+            $this->std->infdps->valores->trib->tribmun->tpretissqn == 1
+        ) {
+            $informarAliquota = false;
+        }else{
+            $informarAliquota = true;
+        }
+        
+        if (
+            $this->std->infdps->valores->trib->tribmun->tpretissqn !== '1' && 
+            isset($this->std->infdps->valores->trib->tribmun->paliq) 
+            && $informarAliquota
+        ) {
             $this->dom->addChild(
                 $tribmun_inner,
                 'pAliq',
@@ -745,7 +772,6 @@ if (isset($this->std->infdps->serv->atvevento)) {
                 true
             );
         }
-
 
         if (isset($this->std->infdps->valores->trib->tribfed)) {
             $tribfed_inner = $this->dom->createElement('tribFed');
@@ -826,61 +852,64 @@ if (isset($this->std->infdps->serv->atvevento)) {
             }
         }
 
-        $tottrib_inner = $this->dom->createElement('totTrib');
-        $trib_inner->appendChild($tottrib_inner);
 
-        if (isset($this->std->infdps->valores->trib->tottrib->vtottrib)) {
+        if(isset($this->std->infdps->valores->trib->tottrib)){
+            $tottrib_inner = $this->dom->createElement('totTrib');
+            $trib_inner->appendChild($tottrib_inner);
+        }
+
+        if (isset($this->std->infdps->valores->trib->totTrib->vtottrib)) {
             $vtottrib_inner = $this->dom->createElement('vTotTrib');
             $tottrib_inner->appendChild($vtottrib_inner);
-            if (isset($this->std->infdps->valores->trib->tottrib->vtottrib->vtottribfed)) {
+            if (isset($this->std->infdps->valores->trib->totTrib->vtottrib->vtottribfed)) {
                 $this->dom->addChild(
                     $vtottrib_inner,
                     'vTotTribFed',
-                    $this->std->infdps->valores->trib->tottrib->vtottrib->vtottribfed
+                    $this->std->infdps->valores->trib->totTrib->vtottrib->vtottribfed
                 );
             }
-            if (isset($this->std->infdps->valores->trib->tottrib->vtottrib->vtottribest)) {
+            if (isset($this->std->infdps->valores->trib->totTrib->vtottrib->vtottribest)) {
                 $this->dom->addChild(
                     $vtottrib_inner,
                     'vTotTribEst',
-                    $this->std->infdps->valores->trib->tottrib->vtottrib->vtottribest
+                    $this->std->infdps->valores->trib->totTrib->vtottrib->vtottribest
                 );
             }
-            if (isset($this->std->infdps->valores->trib->tottrib->vtottrib->vtottribmun)) {
+            if (isset($this->std->infdps->valores->trib->totTrib->vtottrib->vtottribmun)) {
                 $this->dom->addChild(
                     $vtottrib_inner,
                     'vTotTribMun',
-                    $this->std->infdps->valores->trib->tottrib->vtottrib->vtottribmun
+                    $this->std->infdps->valores->trib->totTrib->vtottrib->vtottribmun
                 );
             }
         }
-        if (isset($this->std->infdps->valores->trib->tottrib->ptottrib)) {
+        if (isset($this->std->infdps->valores->trib->totTrib->ptottrib)) {
             $ptottrib_inner = $this->dom->createElement('pTotTrib');
             $tottrib_inner->appendChild($ptottrib_inner);
 
-            if (isset($this->std->infdps->valores->trib->tottrib->ptottrib->ptottribfed)) {
+            if (isset($this->std->infdps->valores->trib->totTrib->ptottrib->ptottribfed)) {
                 $this->dom->addChild(
                     $ptottrib_inner,
                     'pTotTribFed',
-                    $this->std->infdps->valores->trib->tottrib->ptottrib->ptottribfed
+                    $this->std->infdps->valores->trib->totTrib->ptottrib->ptottribfed
                 );
             }
-            if (isset($this->std->infdps->valores->trib->tottrib->ptottrib->ptottribest)) {
+            if (isset($this->std->infdps->valores->trib->totTrib->ptottrib->ptottribest)) {
                 $this->dom->addChild(
                     $ptottrib_inner,
                     'pTotTribEst',
-                    $this->std->infdps->valores->trib->tottrib->ptottrib->ptottribest
+                    $this->std->infdps->valores->trib->totTrib->ptottrib->ptottribest
                 );
             }
-            if (isset($this->std->infdps->valores->trib->tottrib->ptottrib->ptottribmun)) {
+            if (isset($this->std->infdps->valores->trib->totTrib->ptottrib->ptottribmun)) {
                 $this->dom->addChild(
                     $ptottrib_inner,
                     'pTotTribMun',
-                    $this->std->infdps->valores->trib->tottrib->ptottrib->ptottribmun
+                    $this->std->infdps->valores->trib->totTrib->ptottrib->ptottribmun
                 );
             }
         }
-
+        
         if (isset($this->std->infdps->valores->trib->tottrib->indtottrib)) {
             $this->dom->addChild(
                 $tottrib_inner,
@@ -888,6 +917,7 @@ if (isset($this->std->infdps->serv->atvevento)) {
                 $this->std->infdps->valores->trib->tottrib->indtottrib
             );
         }
+
         if (isset($this->std->infdps->valores->trib->tottrib->ptottribsn)) {
             $this->dom->addChild(
                 $tottrib_inner,
@@ -897,51 +927,154 @@ if (isset($this->std->infdps->serv->atvevento)) {
         }
 
         //Grupos de IBS/CBS
-//        if (isset($this->std->infdps->ibscbs)) {
-//            $ibscbs_inner = $this->dom->createElement('IBSCBS');
-//            $infdps_inner->appendChild($ibscbs_inner);
+        if (isset($this->std->infdps->ibscbs)) {
+            $ibscbs_inner = $this->dom->createElement('IBSCBS');
+            $infdps_inner->appendChild($ibscbs_inner);
+
+            if(isset($this->std->infdps->ibscbs->finnfse) && $this->std->infdps->ibscbs->finnfse !== '') {
+                $this->dom->addChild(
+                    $ibscbs_inner,
+                    'finNFSe',
+                    $this->std->infdps->ibscbs->finnfse,
+                    true
+                );
+            }
+
+            $this->dom->addChild(
+                $ibscbs_inner,
+                'indFinal',
+                $this->std->infdps->ibscbs->indfinal,
+                true
+            );
+
+            $this->dom->addChild(
+                $ibscbs_inner,
+                'cIndOp',
+                $this->std->infdps->ibscbs->cindop,
+                true
+            );
+
+            if (isset($this->std->infdps->ibscbs->tpoper)) {
+                $this->dom->addChild(
+                    $ibscbs_inner,
+                    'tpOper',
+                    $this->std->infdps->ibscbs->tpoper
+                );
+            }
+
 //
-//            $this->dom->addChild(
-//                $ibscbs_inner,
-//                'finNFSe',
-//                $this->std->infdps->ibscbs->finnfse,
-//                true
-//            );
-//            $this->dom->addChild(
-//                $ibscbs_inner,
-//                'indFinal',
-//                $this->std->infdps->ibscbs->indfinal,
-//                true
-//            );
-//            $this->dom->addChild(
-//                $ibscbs_inner,
-//                'cIndOp',
-//                $this->std->infdps->ibscbs->cindop,
-//                true
-//            );
-//            if (isset($this->std->infdps->ibscbs->tpoper)) {
-//                $this->dom->addChild(
-//                    $ibscbs_inner,
-//                    'tpOper',
-//                    $this->std->infdps->ibscbs->tpoper
-//                );
-//            }
+//            //            //TODO Fazer grupo gRefNFSe
 //
-//            //TODO Fazer grupo gRefNFSe
+            if (isset($this->std->infdps->ibscbs->tpentgov)) {
+                $this->dom->addChild(
+                    $ibscbs_inner,
+                    'tpEnteGov',
+                    $this->std->infdps->ibscbs->tpentgov
+                );
+            }
+
+            $this->dom->addChild(
+                $ibscbs_inner,
+                'indDest',
+                $this->std->infdps->ibscbs->inddest,
+                true
+            );
+
+
 //
-//            if (isset($this->std->infdps->ibscbs->tpentegov)) {
-//                $this->dom->addChild(
-//                    $ibscbs_inner,
-//                    'tpEnteGov',
-//                    $this->std->infdps->ibscbs->tpentegov
-//                );
-//            }
-//            $this->dom->addChild(
-//                $ibscbs_inner,
-//                'indDest',
-//                $this->std->infdps->ibscbs->inddest,
-//                true
-//            );
+//            // grupo imovel
+//          dd();
+            if(isset($this->std->infdps->ibscbs->imovel) && !is_null($this->std->infdps->ibscbs->imovel)){
+                $ibscbs_imovel_inner = $this->dom->createElement('imovel');
+                $ibscbs_inner->appendChild($ibscbs_imovel_inner);
+
+                $this->dom->addChild(
+                    $ibscbs_imovel_inner,
+                    'inscImobFisc',
+                    $this->std->infdps->ibscbs->imovel->inscimobfisc,
+                    true
+                );
+
+
+                $ibscbs_imovel_end_inner = $this->dom->createElement('end');
+                $ibscbs_imovel_inner->appendChild($ibscbs_imovel_end_inner);
+
+                if(isset($this->std->infdps->ibscbs->imovel->end->endnac)){
+                    $ibscbs_imovel_end_endnac_inner = $this->dom->createElement('endNac');
+                    $ibscbs_imovel_end_inner->appendChild($ibscbs_imovel_end_endnac_inner);
+                    
+                    $this->dom->addChild(
+                        $ibscbs_imovel_end_endnac_inner,
+                        'cMun',
+                        $this->std->infdps->ibscbs->imovel->end->endnac->cmun,
+                        true
+                    );
+
+                    $this->dom->addChild(
+                        $ibscbs_imovel_end_endnac_inner,
+                        'CEP',
+                        $this->std->infdps->ibscbs->imovel->end->endnac->cep,
+                        true
+                    );
+                }else{
+                    //exterior -imovel
+                    $ibscbs_imovel_end_endext_inner = $this->dom->createElement('endExt');
+                    $ibscbs_imovel_end_inner->appendChild($ibscbs_imovel_end_endext_inner);
+                    $this->dom->addChild(
+                        $ibscbs_imovel_end_endext_inner,
+                        'cPais',
+                        $this->std->infdps->ibscbs->imovel->end->endext->cpais,
+                        true
+                    );
+                    $this->dom->addChild(
+                        $ibscbs_imovel_end_endext_inner,
+                        'cEndPost',
+                        $this->std->infdps->ibscbs->imovel->end->endext->cendpost,
+                        true
+                    );
+                    $this->dom->addChild(
+                        $ibscbs_imovel_end_endext_inner,
+                        'xCidade',
+                        $this->std->infdps->ibscbs->imovel->end->endext->xcidade,
+                        true
+                    );
+                    $this->dom->addChild(
+                        $ibscbs_imovel_end_endext_inner,
+                        'xEstProvReg',
+                        $this->std->infdps->ibscbs->imovel->end->endext->xestprovreg,
+                        true
+                    );
+                }
+
+                $this->dom->addChild(
+                    $ibscbs_imovel_end_inner,
+                    'xLgr',
+                    $this->std->infdps->ibscbs->imovel->end->xlgr,
+                    true
+                );
+
+                $this->dom->addChild(
+                    $ibscbs_imovel_end_inner,
+                    'nro',
+                    $this->std->infdps->ibscbs->imovel->end->nro,
+                    true
+                );
+
+                $this->dom->addChild(
+                    $ibscbs_imovel_end_inner,
+                    'xCpl',
+                    $this->std->infdps->ibscbs->imovel->end->xcpl,
+                    true
+                );
+
+                $this->dom->addChild(
+                    $ibscbs_imovel_end_inner,
+                    'xBairro',
+                    $this->std->infdps->ibscbs->imovel->end->xbairro,
+                    true
+                );
+            }
+    
 //            if (isset($this->std->infdps->ibscbs->dest)) {
 //                $ibscbs_dest_inner = $this->dom->createElement('dest');
 //                $ibscbs_inner->appendChild($ibscbs_dest_inner);
@@ -1081,31 +1214,56 @@ if (isset($this->std->infdps->serv->atvevento)) {
 //                        $this->std->ibscbs->dest->email
 //                    );
 //                }
-//            }
-//
-//            //TODO Fazer grupo imovel
-//
-//            if (isset($this->std->infdps->ibscbs->valores)) {
-//                $ibscbs_valores_inner = $this->dom->createElement('valores');
-//                $ibscbs_inner->appendChild($ibscbs_valores_inner);
-//
-//                $ibscbs_valores_trib_inner = $this->dom->createElement('trib');
-//                $ibscbs_valores_inner->appendChild($ibscbs_valores_trib_inner);
-//
-//                $ibscbs_valores_trib_gibscbs_inner = $this->dom->createElement('gIBSCBS');
-//                $ibscbs_valores_trib_inner->appendChild($ibscbs_valores_trib_gibscbs_inner);
-//                $this->dom->addChild(
-//                    $ibscbs_valores_trib_gibscbs_inner,
-//                    'CST',
-//                    $this->std->infdps->ibscbs->valores->trib->gibscbs->cst,
-//                    true
-//                );
-//                $this->dom->addChild(
-//                    $ibscbs_valores_trib_gibscbs_inner,
-//                    'cClassTrib',
-//                    $this->std->infdps->ibscbs->valores->trib->gibscbs->cclasstrib,
-//                    true
-//                );
+            }
+
+            if (isset($this->std->infdps->ibscbs->valores)) {
+                $ibscbs_valores_inner = $this->dom->createElement('valores');
+                $ibscbs_inner->appendChild($ibscbs_valores_inner);
+
+                $ibscbs_valores_trib_inner = $this->dom->createElement('trib');
+                $ibscbs_valores_inner->appendChild($ibscbs_valores_trib_inner);
+
+                /*if(isset($this->std->infdps->ibscbs->valores->trib->cst)){
+                    $this->dom->addChild(
+                        $ibscbs_valores_trib_inner,
+                        'CST',
+                        $this->std->infdps->ibscbs->valores->trib->cst,
+                        true
+                    );
+                }
+                
+                if(isset($this->std->infdps->ibscbs->valores->trib->cclasstrib)){
+                    $this->dom->addChild(
+                        $ibscbs_valores_trib_inner,
+                        'cClassTrib',
+                        $this->std->infdps->ibscbs->valores->trib->cclasstrib,
+                        true
+                    );
+                }*/
+
+                if(isset($this->std->infdps->ibscbs)){
+                    $ibscbs_valores_trib_gibscbs_inner = $this->dom->createElement('gIBSCBS');
+                    $ibscbs_valores_trib_inner->appendChild($ibscbs_valores_trib_gibscbs_inner);
+
+                    if(isset($this->std->infdps->ibscbs->valores->trib->gibscbs->cst)){
+                        $this->dom->addChild(
+                            $ibscbs_valores_trib_gibscbs_inner,
+                            'CST',
+                            $this->std->infdps->ibscbs->valores->trib->gibscbs->cst,
+                            true
+                        );
+                    }
+                    if(isset($this->std->infdps->ibscbs->valores->trib->gibscbs->cclasstrib)){
+                        $this->dom->addChild(
+                            $ibscbs_valores_trib_gibscbs_inner,
+                            'cClassTrib',
+                            $this->std->infdps->ibscbs->valores->trib->gibscbs->cclasstrib,
+                            true
+                        );
+                    }
+                }
+
+
 //                if (isset($this->std->infdps->ibscbs->valores->trib->gibscbs->ccredpres)) {
 //                    $this->dom->addChild(
 //                        $ibscbs_valores_trib_gibscbs_inner,
@@ -1113,7 +1271,7 @@ if (isset($this->std->infdps->serv->atvevento)) {
 //                        $this->std->infdps->ibscbs->valores->trib->gibscbs->ccredpres
 //                    );
 //                }
-//
+
 //                $ibscbs_valores_trib_gtribregular_inner = $this->dom->createElement('gTribRegular');
 //                $ibscbs_valores_trib_inner->appendChild($ibscbs_valores_trib_gtribregular_inner);
 //                $this->dom->addChild(
@@ -1122,13 +1280,14 @@ if (isset($this->std->infdps->serv->atvevento)) {
 //                    $this->std->infdps->ibscbs->valores->trib->gtribregular->cstreg,
 //                    true
 //                );
+
 //                $this->dom->addChild(
 //                    $ibscbs_valores_trib_gtribregular_inner,
 //                    'cClassTribReg',
 //                    $this->std->infdps->ibscbs->valores->trib->gtribregular->cclasstribreg,
 //                    true
 //                );
-//
+
 //                $ibscbs_valores_trib_gdif_inner = $this->dom->createElement('gDif');
 //                $ibscbs_valores_trib_inner->appendChild($ibscbs_valores_trib_gdif_inner);
 //                $this->dom->addChild(
@@ -1137,12 +1296,14 @@ if (isset($this->std->infdps->serv->atvevento)) {
 //                    $this->std->infdps->ibscbs->valores->trib->gdif->pdifuf,
 //                    true
 //                );
+
 //                $this->dom->addChild(
 //                    $ibscbs_valores_trib_gdif_inner,
 //                    'pDifMun',
 //                    $this->std->infdps->ibscbs->valores->trib->gdif->pdifmun,
 //                    true
 //                );
+
 //                $this->dom->addChild(
 //                    $ibscbs_valores_trib_gdif_inner,
 //                    'pDifCBS',
@@ -1151,11 +1312,10 @@ if (isset($this->std->infdps->serv->atvevento)) {
 //                );
 //
 //                //TODO Fazer grupo gReeRepRes
-//
-//
-//            }
-//
-//        }
+
+            }
+
+//       }
 
         $dps = $this->dom->createElement('DPS');
         $dps->setAttribute('versao', '1.00');
@@ -1166,7 +1326,7 @@ if (isset($this->std->infdps->serv->atvevento)) {
         return $this->dom->saveXML();
     }
 
-    public function renderEvento(stdClass $std = null)
+    /*public function renderEvento(stdClass $std = null)
     {
         if ($this->dom->hasChildNodes()) {
             $this->dom = new Dom('1.0', 'UTF-8');
@@ -1176,7 +1336,7 @@ if (isset($this->std->infdps->serv->atvevento)) {
 
         $this->init($std);
         $this->evento = $this->dom->createElement('pedRegEvento');
-        $this->evento->setAttribute('versao', '1.00');
+        $this->evento->setAttribute('versao', '1.01');
         $this->evento->setAttribute('xmlns', 'http://www.sped.fazenda.gov.br/nfse');
 
         $infpedreg_inner = $this->dom->createElement('infPedReg');
@@ -1254,11 +1414,128 @@ if (isset($this->std->infdps->serv->atvevento)) {
         }
 
         $dps = $this->dom->createElement('DPS');
-        $dps->setAttribute('versao', '1.00');
+        $dps->setAttribute('versao', '1.01');
         $dps->setAttribute('xmlns', 'http://www.sped.fazenda.gov.br/nfse');
         $this->evento->appendChild($infpedreg_inner);
         $this->dom->appendChild($this->evento);
-        /*        return str_replace('<?xml version="1.0" encoding="UTF-8"?>', '', $this->dom->saveXML());*/
+        //        return str_replace('<?xml version="1.0" encoding="UTF-8"?>', '', $this->dom->saveXML());
+        return $this->dom->saveXML();
+    }*/
+
+    public function renderEvento(stdClass $std = null)
+    {
+        if ($this->dom->hasChildNodes()) {
+            $this->dom = new DomImprovedSafe('1.0', 'UTF-8');
+            $this->dom->preserveWhiteSpace = false;
+            $this->dom->formatOutput = false;
+        }
+
+        $this->init($std);
+
+        $this->evento = $this->dom->createElement('pedRegEvento');
+        $this->evento->setAttribute('versao', '1.01');
+        $this->evento->setAttribute('xmlns', 'http://www.sped.fazenda.gov.br/nfse');
+
+        $infpedreg_inner = $this->dom->createElement('infPedReg');
+
+        // Identificador: PRE + chave NFS-e + código do evento
+        $chNFSe = preg_replace('/\D/', '', $this->std->infpedreg->chnfse);
+
+        $tipoEvento = '101101';
+
+        if (strlen($chNFSe) !== 50) {
+            throw new \InvalidArgumentException(
+                'A chave da NFS-e deve possuir 50 dígitos.'
+            );
+        }
+
+        $id = 'PRE' . $chNFSe . $tipoEvento;
+
+        if (!preg_match('/^PRE[0-9]{56}$/', $id)) {
+            throw new \InvalidArgumentException(
+                'Identificador do pedido de evento inválido: ' . $id
+            );
+        }
+
+        $infpedreg_inner->setAttribute('Id', $id);
+
+        $this->dom->addChild(
+            $infpedreg_inner,
+            'tpAmb',
+            $this->std->infpedreg->tpamb,
+            true
+        );
+
+        $this->dom->addChild(
+            $infpedreg_inner,
+            'verAplic',
+            $this->std->infpedreg->veraplic,
+            true
+        );
+
+        $this->dom->addChild(
+            $infpedreg_inner,
+            'dhEvento',
+            $this->std->infpedreg->dhevento,
+            true
+        );
+
+        if (isset($this->std->infpedreg->cnpjautor)) {
+            $this->dom->addChild(
+                $infpedreg_inner,
+                'CNPJAutor',
+                $this->std->infpedreg->cnpjautor,
+                true
+            );
+        } elseif (isset($this->std->infpedreg->cpfautor)) {
+            $this->dom->addChild(
+                $infpedreg_inner,
+                'CPFAutor',
+                $this->std->infpedreg->cpfautor,
+                true
+            );
+        }
+
+        $this->dom->addChild(
+            $infpedreg_inner,
+            'chNFSe',
+            $chNFSe,
+            true
+        );
+
+        // Evento de cancelamento
+        if (isset($this->std->infpedreg->e101101)) {
+
+            $e101101_inner = $this->dom->createElement('e101101');
+
+            $infpedreg_inner->appendChild($e101101_inner);
+
+            $this->dom->addChild(
+                $e101101_inner,
+                'xDesc',
+                'Cancelamento de NFS-e',
+                true
+            );
+
+            $this->dom->addChild(
+                $e101101_inner,
+                'cMotivo',
+                $this->std->infpedreg->e101101->cmotivo,
+                true
+            );
+
+            $this->dom->addChild(
+                $e101101_inner,
+                'xMotivo',
+                $this->std->infpedreg->e101101->xmotivo,
+                true
+            );
+        }
+
+        $this->evento->appendChild($infpedreg_inner);
+
+        $this->dom->appendChild($this->evento);
+
         return $this->dom->saveXML();
     }
 

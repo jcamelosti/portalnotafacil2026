@@ -33,8 +33,6 @@
     </div>
 
  @section('jquery')
-        <script src="https://code.jquery.com/jquery-3.6.0.min.js"
-                integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
         <script src="https://cdn.es.gov.br/scripts/jquery/jquery-maskedinput/1.4.1/jquery.maskedinput-1.4.1.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-masker/1.2.0/vanilla-masker.min.js"
             integrity="sha512-RbMQw6xKGymv6bRMO4z5OxHBzzem7BPEQX7nTJC9G08A70gXdUka76Rvgey83MsSXrIEJddog0vxUKN6iTce2Q=="
@@ -77,7 +75,7 @@
                     empresa_id: "{{ old('empresa_id') }}",
                     cTribMun: "{{ old('empresa_atividade_id') }}",
                     cTribNac: "{{ old('cTribNac') }}",
-                    nbs: "{{ old('nbs') }}"
+                    nbs: "{{ old('nbs', $nota['nbs']) }}"
                 };
 
                 $campoSelectNbs.prop("disabled", false);
@@ -220,7 +218,7 @@
 
                 $('#cTribNac').on('change', function () {
                     carregarNbs(
-                        oldData.cTribNac,
+                        oldData.nbs,
                         $(this).val()
                     );
 
@@ -302,6 +300,9 @@
                         );
 
                     });
+
+                    // Atualiza o texto exibido pelo select2 sem disparar o handler de change
+                    nbsSelect.trigger('change.select2');
                 });
             }
         </script>
@@ -397,15 +398,14 @@
             /*
             Manter campo preenchidos
             */
-            
             $(document).ready(function () {
                 let nbs = @json(old('nbs', $nota['nbs']));
                 let atividade_municipal = @json(old('empresa_atividade_id'));
                 let ddlTribISSQN        = @json(old('ddlTribISSQN'));
                 let ddlRegimeEspecial   = @json(old('ddlRegimeEspecial'));
-                let ddlSitTribFederal   = @json(old('ddlSitTribFederal'));
+                let ddlSitTribFederal   = @json(old('ddlSitTribFederal', $nota['ddlSitTribFederal']));
                 let ddlTipoRetFederal   = @json(old('ddlTipoRetFederal'));
-                let ddlIndicadorOperacao = @json(old('ddlIndicadorOperacao'));
+                let ddlIndicadorOperacao = @json(old('ddlIndicadorOperacao', $nota['ddlIndicadorOperacao']));
                 let ddlSituacaoTributaria = @json(old('ddlSituacaoTributaria'));
                 let ddlClassificacaoTributaria = @json(old('ddlClassificacaoTributaria'));
                 let cTribNac = @json(old('cTribNac'));
@@ -416,11 +416,26 @@
                     $('#cTribNac').val(cTribNac)//.trigger('change');
                 }
 
-                if (nbs) {
+                /*if (nbs) {
                     $('#nbs').prop('disabled', false);
                     $('#nbs').css('background-color', '');
                     $('#nbs').val(nbs).trigger('change');
-                }
+                }*/
+
+                //alterar o select2 para pegar o valor correto
+                /*if (nbs) {
+                    let $nbs = $('#nbs');
+                    $nbs.prop('disabled', false);
+                    $nbs.css('background-color', '');
+
+                    // Se a option ainda não existe (lista carregada via AJAX), cria para o select2 conseguir exibir
+                    if ($nbs.find('option[value="' + nbs + '"]').length === 0) {
+                        $nbs.append(new Option(nbs, nbs, true, true));
+                    }
+
+                    // Atualiza o select2 sem disparar os handlers de change
+                    $nbs.val(String(nbs)).trigger('change.select2');
+                }*/
 
                 if (atividade_municipal) {
                     $('#empresa_atividade_id').prop('disabled', false);
@@ -493,21 +508,27 @@
                     
                     await esperar(2000); 
 
-                    $('#nbs')
+                    /*$('#nbs')
                         .prop('disabled', false)
                         .css('background-color', '')
-                        .val(String(nota.nbs))
-                        .trigger('change');
+                        .val(String(nota.nbs));
+                        //.trigger('change');*/
 
                     $('#ddlTribISSQN').trigger('change');
                     $('#ddlRegimeEspecial').trigger('change');
                     $('#ddlTipoRetencao').trigger('change');
-                    $('#ddlSitTribFederal').trigger('change');
+                    $('#ddlSitTribFederal').val(String(nota.ddlSitTribFederal)).trigger('change');
                     $('#ddlTipoRetFederal').val(String(nota.ddlTipoRetFederal));
 
                     $('#ddlIndicadorOperacao').trigger('change');
                     $('#ddlSituacaoTributaria').val(String(nota.ddlSituacaoTributaria));
                     $('#ddlSituacaoTributaria').trigger('change');  
+
+                    /*if (ddlIndicadorOperacao) {
+                        $('#ddlIndicadorOperacao').prop('disabled', false);
+                        $('#ddlIndicadorOperacao').css('background-color', '');
+                        $('#ddlIndicadorOperacao').val(ddlIndicadorOperacao).trigger('change');
+                    }*/
                     
                      // Aguarda 2 segundos de forma limpa
                     await esperar(2000); 

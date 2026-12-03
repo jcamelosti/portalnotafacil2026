@@ -4,6 +4,7 @@ use App\Http\Controllers\Emissor\CertificadoController;
 use App\Http\Controllers\Emissor\DadosFaturamentoController;
 use App\Http\Controllers\Emissor\DanfseController;
 use App\Http\Controllers\Emissor\DashboardController;
+use App\Http\Controllers\Emissor\MeuCadastroController;
 use App\Http\Controllers\Emissor\NfseNacional;
 use App\Http\Controllers\Emissor\NotaController;
 use App\Http\Controllers\Emissor\TesteNfeNacionalController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\ServicosTomados\NotaTomadasController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\TestSpedyController;
 use App\Http\Controllers\Tomadores\TomadoresController;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -37,6 +39,32 @@ Route::get('/', function () {
 });
 
 //Route::get('/', [SiteController::class, 'index'])->name('site.home');
+
+Route::get('/executar-migrate', function () {
+
+    /*try {
+
+        Artisan::call('migrate', [
+            '--force' => true,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Migrations executadas com sucesso!',
+            'output' => Artisan::output(),
+        ]);
+
+    } catch (\Throwable $e) {
+
+        return response()->json([
+            'success' => false,
+            'message' => $e->getMessage(),
+        ], 500);
+
+    }*/
+
+});
+
 
 //Impressão de Nota
 Route::get('visualizar/nota/{cnpjTomador}/{idNota}', [SiteController::class, 'visualizarNota'])->name('notas.visualizacao-publica');
@@ -59,6 +87,8 @@ Route::get('/checar/retorno/mercadopago/{id}', [MercadoPagoController::class, 'c
 
 Route::post('/retorno/mercadopago', [MercadoPagoController::class, 'index'])->name('mercadopago.webhook');//mercadopago - notification_url
 Route::post('/webhook/mercadopago/capture', [MercadoPagoController::class, 'webHookResponse'])->name('mercadopago.webhook-response');//mercado pago webhook
+
+
 Route::post('/webhook/infinitepay/capture', [InfinitePayWebHookController::class, 'webHookResponse'])->name('infinitypay.webhook-response');//infinitypay webhook
 
 /*Route::get('/foto/{hash}', function ($hash) {
@@ -76,10 +106,14 @@ Route::post('/webhook/infinitepay/capture', [InfinitePayWebHookController::class
 Route::get('/testes/spedy', [TestSpedyController::class, 'index'])->name('spedy.testes');
 Route::get('/testes/focunfe', [TesteNfeNacionalController::class, 'cadastraEmpresaFocuNfe'])->name('focunfse.testes');
 
-Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca', 'dados.faturamento', 'checar.acesso.empresa']], function () {
+Route::group(['middleware' => ['auth:sanctum', 'verified', 'onboarding.cliente', 'controle.licenca', 'dados.faturamento', 'checar.acesso.empresa']], function () {
     Route::group(['prefix' => 'c'], function() {
-        /*Route::get('/pagamento-realizado', [DashboardController::class, 'pagamentoRealizado'])->name('pagamentoRealizado');
-        Route::get('/trazernotas/{empresaId}', [\App\Http\Controllers\Emissor\NotaController::class, 'getNotasEmpresa'])->name('sincnotasempresa');
+        //Meu Cadastro (WhatsApp do usuário)
+        Route::get('meu-cadastro', [MeuCadastroController::class, 'edit'])->name('meu-cadastro.edit');
+        Route::put('meu-cadastro', [MeuCadastroController::class, 'update'])->name('meu-cadastro.update');
+
+        Route::get('/pagamento-realizado', [DashboardController::class, 'pagamentoRealizado'])->name('pagamentoRealizado');
+        /*Route::get('/trazernotas/{empresaId}', [\App\Http\Controllers\Emissor\NotaController::class, 'getNotasEmpresa'])->name('sincnotasempresa');
         Route::get('/sinc/notas/{empresaId}', [\App\Http\Controllers\Emissor\NotaController::class, 'sincronizarNotasRecentes'])->name('sincronizarNotasRecentes');*/
     
         Route::get('/', [\App\Http\Controllers\Emissor\DashboardController::class, 'dashboard'])->name('dashboard');
@@ -107,6 +141,7 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca', '
             Route::get('nota/imprimir/pdf/{prestador}/{id}', [\App\Http\Controllers\Emissor\NotaController::class, 'imprimirNota'])->name('notas.pdf');
             Route::get('nota/imprimir/xml/{prestador}/{id}', [\App\Http\Controllers\Emissor\NotaController::class, 'baixarXml'])->name('notas.xml');
             Route::get('nota/cancelar/{id}', [\App\Http\Controllers\Emissor\NotaController::class, 'cancelarNota'])->name('notas.cancelar');
+            Route::any('nota/adn/cancelar/{id}', [\App\Http\Controllers\Emissor\NotaController::class, 'cancelar'])->name('notas.adn-cancelar');
             Route::get('notas/emitidas',  [\App\Http\Controllers\Emissor\NotaController::class, 'listarNotaEmitidas'])->name('notas.emitidas-listagem');
             Route::get('nota/print/xml/{nota}', [\App\Http\Controllers\Emissor\NotaController::class, 'visualizarXmlNota'])->name('notas.visualizar-xml');
             Route::any('nota/cancelar/{id}/issnet', [\App\Http\Controllers\Emissor\NotaController::class, 'cancelarNotaIssNet'])->name('notas.cancelar-issnet');
@@ -150,6 +185,8 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca', '
                 Route::put('servicos/atualizar/{servico}', [NfseNacional::class, 'atualizar'])->name('servicos-mei.atualizar');
                 Route::get('servicos/show/{servico}', [NfseNacional::class, 'exibir'])->name('servicos-mei.show');
                 Route::delete('servicos/destroy/{id}', [NfseNacional::class, 'destroy'])->name('servicos-mei.destroy');
+
+                Route::get('servicos/duplicar/{servico}', [NfseNacional::class, 'duplicar'])->name('servicos-mei.duplicar');
 
                 Route::post('servicos/transmitir/{servico}', [NfseNacional::class, 'transmitir'])->name('servicos-mei.transmitir');
                 Route::get('servicos/danfe/{servico}', [NfseNacional::class, 'danfe'])->name('servicos-mei.danfe');
@@ -259,6 +296,7 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca', '
 
             Route::group(['prefix' => 'empresas-certificados', 'as'=>'empresas-certificados.'], function () {
                 Route::any('/', [CertificadoController::class, 'index'])->name('index');
+                Route::get('/vencimentos', [CertificadoController::class, 'vencimentos'])->name('vencimentos');
                 Route::any('/criar', [CertificadoController::class, 'create'])->name('create');
                 Route::any('/gravar', [CertificadoController::class, 'store'])->name('store');
                 Route::any('/editar/{id}', [CertificadoController::class, 'edit'])->name('edit');
@@ -271,6 +309,7 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca', '
             Route::get('empresa/{id}/renovacao', [LicencasController::class, 'renovacao'])->name('renovacao');
             Route::get('empresas/renovacao/ordem-pagamento/{plano}', [LicencasController::class, 'gerarOrdemPagamento'])->name('gerar-fatura');
             Route::get('gerar-chave-pix/{faturaId}', [LicencasController::class, 'gerarPix'])->name('gerar-pix');
+            Route::get('infinite-pay/gerar-chave-pix/{faturaId}', [LicencasController::class, 'infinitePayGerarPix'])->name('inifite-pay-gerar-pix');
             //Route::get('gerar-chave-pix/{fatura_id}', ['as' => 'gerar-pix', 'uses' => 'LicenciamentoController@gerarPix']);
             //Route::get('gerar-boleto/{fatura_id}', ['as' => 'gerar-boleto', 'uses' => 'LicenciamentoController@boleto']);
             //Route::any('cartao-credito/{fatura_id}', ['as' => 'gerar-cartaocredito', 'uses' => 'LicenciamentoController@cartaoCredito']);

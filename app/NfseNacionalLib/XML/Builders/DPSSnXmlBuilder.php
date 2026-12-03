@@ -682,6 +682,145 @@ class DPSSnXmlBuilder
             );
         }
 
+        //Grupo de Informações da Atividade Evento
+        if(!is_null($data->atvEvento)){
+            $atvEvento = $dom->createElement(
+                'atvEvento'
+            );
+
+            $serv->appendChild($atvEvento);
+
+            //Nome do Evento
+             $this->appendOptionalText(
+                $dom,
+                $atvEvento,
+                'xNome',
+                $data->atvEvento->xNome
+            );
+
+            //Data Inicio
+            $this->appendOptionalText(
+                $dom,
+                $atvEvento,
+                'dtIni',
+                $data->atvEvento->dataInicio
+            );
+
+            //Data Fim
+            $this->appendOptionalText(
+                $dom,
+                $atvEvento,
+                'dtFim',
+                $data->atvEvento->dataFim
+            );
+
+            //end
+            $end = $dom->createElement(
+                'end'
+            );
+            $atvEvento->appendChild($end);
+
+            /*<endNac>
+            <!--  Informação obrigatória. Código do município do endereço da obra. (Tabela do IBGE)  -->
+            <cMun> ? </cMun>
+            <!--  Código de Endereçamento Postal numérico do endereço nacional da obra.  -->
+            <CEP> ? </CEP>
+            </endNac>*/
+            
+            if(!is_null($data->atvEvento->end->cMun)){
+                $endNac = $dom->createElement(
+                    'endNac'
+                );
+                $end->appendChild($endNac);
+
+                $this->appendText(
+                    $dom,
+                    $endNac,
+                    'cMun',
+                    $data->atvEvento->end->cMun
+                );
+
+                $this->appendText(
+                    $dom,
+                    $endNac,
+                    'CEP',
+                    $data->atvEvento->end->CEP
+                );
+            }else{
+                /*<endExt>
+                <!--  Código do país do endereço da obra. (Tabela de Países ISO)  -->
+                <cPais> ? </cPais>
+                <!--  Código de Endereçamento Postal alfanumérico do endereço no exterior da obra.  -->
+                <cEndPost> ? </cEndPost>
+                <!--  Nome da cidade no exterior, local da obra.  -->
+                <xCidade> ? </xCidade>
+                <!--  Estado, província ou região da cidade no exterior, local da obra.  -->
+                <xEstProvReg> ? </xEstProvReg>
+                </endExt>
+                */
+                $endExt = $dom->createElement(
+                    'endExt'
+                );
+                $end->appendChild($endExt);
+
+                $this->appendText(
+                    $dom,
+                    $endExt,
+                    'cPais',
+                    $data->atvEvento->end->cPais
+                );
+
+                $this->appendText(
+                    $dom,
+                    $endExt,
+                    'cEndPost',
+                    $data->atvEvento->end->cEndPost
+                );
+
+                $this->appendText(
+                    $dom,
+                    $endExt,
+                    'xCidade',
+                    $data->atvEvento->end->xCidade
+                );
+
+                $this->appendText(
+                    $dom,
+                    $endExt,
+                    'xEstProvReg',
+                    $data->atvEvento->end->xEstProvReg
+                );
+            }
+
+            $this->appendOptionalText(
+                $dom,
+                $end,
+                'xLgr',
+                $data->atvEvento->end->xLgr
+            );
+
+            $this->appendOptionalText(
+                $dom,
+                $end,
+                'nro',
+                $data->atvEvento->end->nro
+            );
+
+            $this->appendOptionalText(
+                $dom,
+                $end,
+                'xCpl',
+                $data->atvEvento->end->xCpl
+            );
+
+            $this->appendOptionalText(
+                $dom,
+                $end,
+                'xBairro',
+                $data->atvEvento->end->xBairro
+            );
+        }
+
         /*
          * infoCompl
          */
@@ -1025,13 +1164,6 @@ class DPSSnXmlBuilder
             $data->finNfse
         );
 
-        /*$this->appendOptionalText(
-            $dom,
-            $ibscbs,
-            'indFinal',
-            $data->indFinal ?? 0
-        );*/
-
         $this->appendOptionalText(
             $dom,
             $ibscbs,
@@ -1042,9 +1174,138 @@ class DPSSnXmlBuilder
         $this->appendOptionalText(
             $dom,
             $ibscbs,
+            'tpOper',
+            $data->tpOper
+        );
+
+        $this->appendOptionalText(
+            $dom,
+            $ibscbs,
+            'tpEnteGov',
+            $data->tpEntGov
+        );        
+
+        $this->appendOptionalText(
+            $dom,
+            $ibscbs,
             'indDest',
             $data->indDest
         );
+
+        //imovel
+        if(!is_null($data->imovelData)){
+            /*
+            * imovel
+            */
+            $ibscbsImovel = $dom->createElement(
+                'imovel'
+            );
+
+            $ibscbs->appendChild($ibscbsImovel);
+
+            //inscImobFisc
+             $this->appendOptionalText(
+                $dom,
+                $ibscbsImovel,
+                'inscImobFisc',
+                $data->imovelData->inscImobFisc
+            );
+
+            //end
+            $end = $dom->createElement(
+                'end'
+            );
+            $ibscbsImovel->appendChild($end);
+
+            /*<endNac>
+            <!--  Informação obrigatória. Código do município do endereço da obra. (Tabela do IBGE)  -->
+            <cMun> ? </cMun>
+            <!--  Código de Endereçamento Postal numérico do endereço nacional da obra.  -->
+            <CEP> ? </CEP>
+            </endNac>*/
+            
+            if(!is_null($data->imovelData->end->cMun)){
+                $endNac = $dom->createElement(
+                    'endNac'
+                );
+                $end->appendChild($endNac);
+
+                $this->appendText(
+                    $dom,
+                    $endNac,
+                    'cMun',
+                    $data->imovelData->end->cMun
+                );
+
+                $this->appendText(
+                    $dom,
+                    $endNac,
+                    'CEP',
+                    $data->imovelData->end->CEP
+                );
+            }else{
+                $endExt = $dom->createElement(
+                    'endExt'
+                );
+                $end->appendChild($endExt);
+
+                $this->appendText(
+                    $dom,
+                    $endExt,
+                    'cPais',
+                    $data->imovelData->end->cPais
+                );
+
+                $this->appendText(
+                    $dom,
+                    $endExt,
+                    'cEndPost',
+                    $data->imovelData->end->cEndPost
+                );
+
+                $this->appendText(
+                    $dom,
+                    $endExt,
+                    'xCidade',
+                    $data->imovelData->end->xCidade
+                );
+
+                $this->appendText(
+                    $dom,
+                    $endExt,
+                    'xEstProvReg',
+                    $data->imovelData->end->xEstProvReg
+                );
+            }
+
+            $this->appendOptionalText(
+                $dom,
+                $end,
+                'xLgr',
+                $data->imovelData->end->xLgr
+            );
+
+            $this->appendOptionalText(
+                $dom,
+                $end,
+                'nro',
+                $data->imovelData->end->nro
+            );
+
+            $this->appendOptionalText(
+                $dom,
+                $end,
+                'xCpl',
+                $data->imovelData->end->xCpl
+            );
+
+            $this->appendOptionalText(
+                $dom,
+                $end,
+                'xBairro',
+                $data->imovelData->end->xBairro
+            );
+        }
 
         /*
          * valores

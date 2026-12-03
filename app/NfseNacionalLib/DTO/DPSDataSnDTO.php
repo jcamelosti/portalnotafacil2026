@@ -54,6 +54,12 @@ class DPSDataSnDTO
         //Nó ComExt
         public readonly ?ComExtDTO $comExt = null,
 
+        //atvEvento
+        public readonly ?EventoDTO $atvEvento = null,
+
+        //ibs/cbs imovel
+        public readonly ?ImovelDataDTO $imovelData = null,
+
         // Serviço
         public readonly string $codigoTributacaoNacional,
         public readonly ?string $codigoServicoMunicipal = null,
@@ -114,6 +120,9 @@ class DPSDataSnDTO
         public readonly ?int $indDest = null,
         public readonly ?string $cstIbsCbs = null,
         public readonly ?string $cClassTrib = null,
+        public readonly ?string $tpEntGov = null,
+        public readonly ?string $tpOper = null,
+
         
         public readonly ?string $informacaoComplementar = null,
 

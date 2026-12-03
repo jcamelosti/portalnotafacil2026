@@ -57,7 +57,9 @@ class Empresa extends Model
         'focunfe_id',
         'focunfe_token_hmg',
         'focunfe_token_prd',
-        'is_mei'
+        'is_mei',
+        'is_optante_simples_nac',
+        'disparar_email_tomador'
     ];
 
     /*public function getCepAttribute($value)
@@ -66,11 +68,11 @@ class Empresa extends Model
     }*/
 
     public function getCidadeIdAttribute(){
-        $cidade_id = $this->attributes['cidade_id'];
+        $cidade_id = $this->attributes['cidade_id'] ?? null;
         
-        if($this->attributes['ambiente_emissao'] === 'HOMOLOGACAO' && $this->attributes['sigla_provedor'] === 'issnet'){
+        /*if($this->attributes['ambiente_emissao'] === 'HOMOLOGACAO' && $this->attributes['sigla_provedor'] === 'issnet'){
             $cidade_id = '5002704'; // Se estive setado $this->attributes['ambiente_emissao'] === 'HOMOLOGACAO', em hmg só funciona com campo grande
-        }
+        }*/
 
         return $cidade_id;
     }
@@ -112,6 +114,11 @@ class Empresa extends Model
         return $this->hasMany(EmpresaAtividade::class, 'empresa_id', 'id');
     }
 
+    public function cnaes()
+    {
+        return $this->hasMany(EmpresaCnae::class, 'empresa_id', 'id');
+    }
+
     /*public function naturezaOperacoes()
     {
         return $this->hasMany(EmpresaNaturezaOperacao::class, 'empresa_id', 'id');
@@ -134,6 +141,47 @@ class Empresa extends Model
 
     public function certificado(){
         return $this->hasOne(Certificado::class);
+    }
+
+    public function correlacoesTribMunTribNac()
+    {
+        return $this->hasMany(CorrelacaoTribMunTribNac::class, 'empresa_id', 'id');
+    }
+
+    public function empresaNbs()
+    {
+        return $this->hasMany(EmpresaNbs::class, 'empresa_id', 'id');
+    }
+
+    /**
+     * Itens de parametrização para emissão que ainda faltam na empresa.
+     * Lista vazia = empresa configurada.
+     */
+    public function pendenciasParametrizacao(): array
+    {
+        $pendencias = [];
+
+        if (!$this->certificado()->exists()) {
+            $pendencias[] = 'Certificado digital';
+        }
+        if (!$this->atividadesEmpresa()->exists()) {
+            $pendencias[] = 'Atividades (tributação municipal)';
+        }
+        if (!$this->correlacoesTribMunTribNac()->exists()) {
+            $pendencias[] = 'Correlação Cód. Trib. Municipal x Cód. Trib. Nacional';
+        }
+        if (!$this->empresaNbs()->exists()) {
+            $pendencias[] = 'NBS';
+        }
+        // 0 é válido (empresa que nunca emitiu DPS); só falta se não foi informado.
+        if ($this->num_ultimo_dps === null || $this->num_ultimo_dps === '') {
+            $pendencias[] = 'Número do último DPS';
+        }
+        if (empty($this->serie_dps)) {
+            $pendencias[] = 'Série do DPS';
+        }
+
+        return $pendencias;
     }
 
     public function empresasList($userId = null){
@@ -183,6 +231,7 @@ class Empresa extends Model
         return [
             '' => 'Nenhum Provedor Selecionado',
             'issnet' => 'Nota Control - ISSNET',
+            'nacional' => 'Ambiente Dados Nacional',
             'outros' => 'Outros Provedores',
         ];
     }

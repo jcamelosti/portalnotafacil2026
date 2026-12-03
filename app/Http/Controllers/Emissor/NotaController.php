@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Emissor;
 use App\Business\NotasBO;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\NotaCreateRequest;
+use App\Jobs\ImportarServicosPrestadosJob;
 use App\Models\Certificado;
 use App\Models\ClassificacaoTributaria;
 use App\Models\CorrelacaoTribMunTribNac;
@@ -21,7 +22,10 @@ use App\Models\NotaEmitida;
 use App\Models\Pais;
 use App\Models\Tomador;
 use App\Models\Uf;
+use App\Services\EmissorAmbienteNacionalService;
 use App\Services\EmissorNotaService;
+use App\Services\FocuNfe\FocunfseService;
+use App\Services\FocuNfe\GerarDadosNfseService;
 use App\Services\NotaFiscalAuthorization;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -29,9 +33,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
-
-use JCamelo\NfseNacionalLib\Services\NFSeService;
-
 
 use function PHPUnit\Framework\isNull;
 
@@ -54,16 +55,27 @@ class NotaController extends Controller
     private EmissorNotaService $emissorService;
     protected NotaFiscalAuthorization $notaAuthorization;
     private $consultaCorrelacaoModel;
+    private EmissorAmbienteNacionalService $emissorAmbienteNacionalService;
+    private FocunfseService $focuNfService;
     
     public function __construct(
-        Empresa $empresaModel, Tomador $tomadorModel, 
-        Uf $estadoModel, Municipio $municipioModel,
+        Empresa $empresaModel, 
+        Tomador $tomadorModel, 
+        Uf $estadoModel, 
+        Municipio $municipioModel,
         EmpresaAtividade $atividadeModel,
-        Nbs $nbsModel, IndOpIbsCbs $indOperModel, CstIbsCbs $cstIbsCsbModel, 
+        Nbs $nbsModel, 
+        IndOpIbsCbs $indOperModel, 
+        CstIbsCbs $cstIbsCsbModel, 
         ClassificacaoTributaria $classificacaoTributariaModel,
-        EmissorNotaService $emissorService, NotaEmitida $notasEmitidas, Moeda $moedaModel,
-        Pais $paisesModel, NotaFiscalAuthorization $notaAuthorization,
-        CorrelacaoTribNacNbs $consultaCorrelacaoModel
+        EmissorNotaService $emissorService, 
+        NotaEmitida $notasEmitidas, 
+        Moeda $moedaModel,
+        Pais $paisesModel, 
+        NotaFiscalAuthorization $notaAuthorization,
+        CorrelacaoTribNacNbs $consultaCorrelacaoModel,
+        EmissorAmbienteNacionalService $emissorAmbienteNacionalService,
+        FocunfseService $focuNfService
     ){
         $this->empresaModel = $empresaModel;
         $this->tomadorModel = $tomadorModel;
@@ -83,6 +95,9 @@ class NotaController extends Controller
 
         $this->notaAuthorization = $notaAuthorization;
         $this->consultaCorrelacaoModel = $consultaCorrelacaoModel;
+        $this->emissorAmbienteNacionalService = $emissorAmbienteNacionalService;
+
+        $this->focuNfService = $focuNfService;
     }
 
     public function index(){
@@ -168,6 +183,13 @@ class NotaController extends Controller
         if(is_null($certificadoCliente)){
             session()->flash('danger', 'Opss! A empresa não possui um Certificado Digital válido cadastrado.');
             return redirect()->route('empresas.edit', $empresa->id);
+        }else{
+            if ($certificadoCliente && Carbon::parse($certificadoCliente->data_validade)->lte(Carbon::today())) {
+                session()->flash('danger', 'Opss! Certificado Digital Vencido. Edite e adicione o novo certificado.');
+                return redirect()->route('empresas-certificados.index', [
+                    'empresa_id' => $empresa->id
+                ]);
+            }
         }
     
         $atividades = $this->atividadeModel->atividadesByCTribMunList($empresa->id);
@@ -383,9 +405,27 @@ class NotaController extends Controller
             $dados = $request->except('_token');
 
             $dados = $this->notaBO->tratarDados($dados);
-
-            $retorno = $this->emissorService->emitir($dados);
-
+            
+            if( $empresaSessao->sigla_provedor == 'issnet' ){
+                $retorno = $this->emissorService->emitir($dados);
+            }elseif( $empresaSessao->sigla_provedor == 'nacional' ){
+                $retorno = $this->emissorAmbienteNacionalService->emitir($dados);
+                
+                if(isset($retorno['error']) && $retorno['error'] === true){
+                    session()->flash('danger', $retorno['mensagem']);
+                    return back()
+                        ->withInput();
+                }else{
+                    session()->flash('success', $retorno['mensagem']);
+                    return redirect()->route('nota.index');
+                }
+            }else{
+                $servico = new GerarDadosNfseService;
+                $dados = $servico->gerarDados($dados);
+                $payload = $this->focuNfService->gerarPayload($empresaSessao, $dados);
+                $retorno = $this->focuNfService->enviar($empresaSessao, $payload);
+            }
+            
             return redirect()->route('notas.show', $retorno['registro']->id);
 
         } catch (\DomainException $e) {
@@ -550,31 +590,20 @@ class NotaController extends Controller
     }
 
     public function consultarServicosPrestados(Request $request){
-        if($request->method() == 'GET'){
-            $data = [
-                'data_inicio' => request()->data_inicio ?? Carbon::today()->subDays(4)->format('Y-m-d'),
-                'data_fim'    => request()->data_fim ?? Carbon::today()->format('Y-m-d'),
-            ];
-            return view('notas.servicos-prestados')->with([
-                'data' => $data
-            ]);
-        }else{
-            $dataInicio = Carbon::parse($request->data_inicio)->startOfDay();
-            $dataFim = Carbon::parse($request->data_fim)->startOfDay();
+        $empresaId = Session::get('empresa_selecionada');
 
-            if ($dataInicio->diffInDays($dataFim) > 10) {
-                return back()->withErrors([
-                    'data_fim' => 'O período não pode ser superior a 5 dias.'
-                ]);
-            }
-
-            $this->emissorService->consultarServicosPrestados($request->all());
-            
-            session()->flash('success', 'Nota Atualizadas com Sucesso.');
+        if (empty($empresaId)) {
+            session()->flash('danger', 'Nenhuma empresa selecionada.');
             return redirect()->route('nota.index');
         }
 
-        session()->flash('danger', 'Recurso não Disponível.');
+        // Consulta hoje + 60 dias para trás, em janelas de 10 dias (em segundo plano)
+        ImportarServicosPrestadosJob::dispatch((int) $empresaId);
+
+        session()->flash('message', 'Consulta das notas dos últimos '
+            . ImportarServicosPrestadosJob::DIAS_RETROATIVOS
+            . ' dias agendada. As notas aparecerão na listagem em alguns minutos.');
+
         return redirect()->route('nota.index');
     }
 
@@ -586,6 +615,11 @@ class NotaController extends Controller
 
         //dados da nota a ser duplicada
         $nota = $nota->dados_emissao;
+
+        if(!isset($nota['txtTotal'])){
+            session()->flash('danger', 'Não foi possível duplicar está Nota.');
+            return redirect()->back();
+        }
         
         $nota['txtTotal'] = number_format($nota['txtTotal'], 2, ',', '.');
         if($nota['txtDeducaoBaseCalculo'] > 0){
@@ -807,5 +841,40 @@ class NotaController extends Controller
                 
         
         return response()->json($indOpIbsCbs,200,[],JSON_UNESCAPED_UNICODE);
+    }
+
+    public function cancelar(int $id){
+        if(request()->method() == 'GET'){
+            $nota = $this->notasEmitidas->find($id);
+            $xml = simplexml_load_string($nota->nfse_xml);
+            $xml->registerXPathNamespace(
+                'ns',
+                'http://www.sped.fazenda.gov.br/nfse'
+            );
+
+            $resultado = $xml->xpath('//ns:infNFSe/@Id');
+
+            $chaveNfse = (string) $resultado[0];
+
+            $motivo = [
+                null => 'Informe o Motivo',
+                1 => 'Erro na Emissão',
+                2 => 'Serviço não Prestado',
+                9 => 'Outros'
+            ];
+
+            return view('emissor.cancelamento_nacional')->with([
+                'nota' => $nota,
+                'motivo' => $motivo,
+                'chave_nfse' => $chaveNfse
+            ]);
+        }else{
+            $dados = request()->all();
+            $nota = $this->notasEmitidas->find($id);
+            $retorno = $this->emissorAmbienteNacionalService->cancelar($dados, $nota);
+
+            session()->flash('success', 'Nota Cancelada com Sucesso.');
+            return redirect()->route('notas.show', $retorno['registro']->id);
+        }
     }
 }
