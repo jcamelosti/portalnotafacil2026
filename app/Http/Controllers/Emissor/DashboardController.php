@@ -203,8 +203,21 @@ class DashboardController extends Controller
         ];
 
         shuffle($cores);
-        
+
+        // Banner de renovação: certificado que vence primeiro entre as empresas do usuário
+        $certificadoRenovacao = Certificado::whereIn('empresa_id', $empresas->pluck('id'))
+            ->whereNotNull('data_validade')
+            ->whereDate('data_validade', '<=', Carbon::today()->addDays(60))
+            ->orderBy('data_validade')
+            ->first();
+
+        $diasVencimentoCertificado = $certificadoRenovacao
+            ? Carbon::today()->diffInDays(Carbon::parse($certificadoRenovacao->data_validade), false)
+            : null;
+
         return view('dashboard')->with([
+            'certificadoRenovacao' => $certificadoRenovacao,
+            'diasVencimentoCertificado' => $diasVencimentoCertificado,
             'credito' => $credito,
             'temLicencaValida' => $temLicencaValida,
             'license' => $license,

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\CertificadoController;
 use App\Http\Controllers\Admin\CodTribMunCodTribNacController;
 use App\Http\Controllers\Admin\EmpresaAtividadeController;
 use App\Http\Controllers\Admin\EmpresaCnaeController;
@@ -105,6 +106,7 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca']],
         Route::resource('licencas', LicencaController::class)
             ->only(['index', 'edit', 'update'])
             ->parameters(['licencas' => 'empresa']);
+        Route::get('certificados', [CertificadoController::class, 'index'])->name('certificados.index');
         Route::resource('faturas', FaturaController::class);
         Route::resource('notas', NotaController::class);
         Route::get('notas/consultar-url/{nota}', [NotaController::class, 'obterUrlNfse'])->name('notas.consultar-url');     

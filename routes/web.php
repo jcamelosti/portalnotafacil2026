@@ -291,6 +291,7 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca', '
 
             Route::group(['prefix' => 'empresas-certificados', 'as'=>'empresas-certificados.'], function () {
                 Route::any('/', [CertificadoController::class, 'index'])->name('index');
+                Route::get('/vencimentos', [CertificadoController::class, 'vencimentos'])->name('vencimentos');
                 Route::any('/criar', [CertificadoController::class, 'create'])->name('create');
                 Route::any('/gravar', [CertificadoController::class, 'store'])->name('store');
                 Route::any('/editar/{id}', [CertificadoController::class, 'edit'])->name('edit');

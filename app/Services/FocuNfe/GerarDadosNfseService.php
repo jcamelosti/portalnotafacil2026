@@ -342,7 +342,10 @@ class GerarDadosNfseService
             //dados da obra
             obra: $obra,
             //dados do evento
-            atvEvento: $evento
+            atvEvento: $evento,
+            imovelData: $imovelData ?? null,
+            tpEntGov: $dados['ddlTpEntGov'] ?? null,
+            tpOper: $dados['ddlTpOper'] ?? null,
         );
         
         return $dataSN;

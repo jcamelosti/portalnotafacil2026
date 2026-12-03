@@ -372,6 +372,7 @@
             </div>     
         @endif
 
+        @if($certificadoRenovacao)
         <div class="relative isolate w-full overflow-hidden rounded-3xl
             bg-gradient-to-br from-cool-gray-900 via-teal-900 to-blue-900
             p-6 shadow-2xl sm:p-8 lg:p-10 mt-4">
@@ -400,23 +401,24 @@
                         tracking-widest text-teal-300">
 
                         <span class="h-2 w-2 animate-pulse rounded-full bg-teal-400"></span>
-                        Emissão de Certificado Digital
+                        Renovação de Certificado Digital
                     </span>
 
                     <!-- Título -->
                     <h2 class="mt-5 text-3xl font-black leading-tight
                         text-white sm:text-4xl lg:text-5xl">
 
-                        Seu Certificado Digital
+                        Renove seu Certificado Digital e
                         <span class="bg-gradient-to-r from-teal-300 via-green-400 to-emerald-300
                             bg-clip-text text-transparent">
-                            sem complicação!
+                            ganhe 1 ano de licença!
                         </span>
                     </h2>
 
                     <p class="mt-4 text-base leading-relaxed text-cool-gray-100 sm:text-lg">
-                        Emita seu certificado digital em poucos minutos, com praticidade,
-                        segurança e atendimento personalizado por videoconferência.
+                        Seu certificado está vencendo? Renove com a gente e receba
+                        <strong class="text-white">12 meses de licença do Portal Nota Fácil grátis</strong>.
+                        Você garante a emissão das suas notas e ainda economiza um ano inteiro de mensalidade.
                     </p>
 
                     <!-- Benefícios -->
@@ -424,17 +426,17 @@
 
                         <div class="flex items-center gap-2 text-sm font-semibold text-white">
                             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-green-500/20 text-green-400">✓</span>
-                            Atendimento online
+                            1 ano de licença grátis
                         </div>
 
                         <div class="flex items-center gap-2 text-sm font-semibold text-white">
                             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-green-500/20 text-green-400">✓</span>
-                            Processo simplificado
+                            Renovação 100% online
                         </div>
 
                         <div class="flex items-center gap-2 text-sm font-semibold text-white">
                             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-green-500/20 text-green-400">✓</span>
-                            Suporte especializado
+                            Sem parar de emitir notas
                         </div>
 
                     </div>
@@ -444,14 +446,20 @@
                         border border-teal-400/30 bg-teal-400/10
                         px-4 py-3 text-left backdrop-blur-sm">
 
-                        <span class="text-2xl">⚡</span>
+                        <span class="text-2xl">🎁</span>
 
                         <div>
                             <p class="text-sm font-extrabold text-teal-300">
-                                Não deixe para depois!
+                                @if($diasVencimentoCertificado < 0)
+                                   Seu certificado venceu em {{ \Carbon\Carbon::parse($certificadoRenovacao->data_validade)->format('d/m/Y') }}!
+                                @elseif($diasVencimentoCertificado == 0)
+                                    Seu certificado vence hoje!
+                                @else
+                                    Seu certificado vence em {{ $diasVencimentoCertificado }} {{ $diasVencimentoCertificado == 1 ? 'dia' : 'dias' }}!
+                                @endif
                             </p>
                             <p class="text-xs text-teal-100">
-                                Solicite seu certificado e agilize suas operações.
+                                Com o certificado vencido você não emite notas. Renove agora e leve o bônus.
                             </p>
                         </div>
                     </div>
@@ -467,14 +475,14 @@
                         px-5 py-3 text-center">
 
                         <p class="text-sm font-black uppercase tracking-wider text-white">
-                            ⚡ Condição especial
+                            🎁 Renove e ganhe 1 ano de licença
                         </p>
                     </div>
 
                     <div class="p-6 text-center sm:p-8">
 
                         <p class="text-sm font-bold uppercase tracking-wider text-cool-gray-500">
-                            Certificado Digital A1 CNPJ
+                            Renovação Certificado A1 CNPJ
                         </p>
 
                         <!-- Preço -->
@@ -488,16 +496,17 @@
                             rounded-full bg-green-50 px-4 py-2
                             text-xs font-bold text-green-700">
 
-                            <span>✓</span>
-                            Atendimento por videoconferência
+                            <span>🎁</span>
+                            + 12 meses de licença grátis
                         </div>
 
                         <p class="mt-4 text-sm leading-relaxed text-cool-gray-500">
-                            Escolha a modalidade ideal para você e conte com nossa equipe.
+                            Renovação por videoconferência, rápida e segura.
+                            O bônus de licença é liberado após a emissão do certificado.
                         </p>
 
                         <!-- Botão -->
-                        <a href="https://wa.me/5562984018589?text=Ol%C3%A1%21%20Tenho%20interesse%20em%20emitir%20meu%20Certificado%20Digital%20a%20partir%20de%20R%24%20149%2C90."
+                        <a href="https://wa.me/5562984018589?text=Ol%C3%A1%21%20Quero%20renovar%20meu%20Certificado%20Digital%20por%20R%24%20149%2C90%20e%20ganhar%201%20ano%20de%20licen%C3%A7a."
                             target="_blank"
                             rel="noopener noreferrer"
                             class="group mt-6 flex w-full items-center justify-center
@@ -511,7 +520,7 @@
                                 <path d="M20.52 3.48A11.8 11.8 0 0012.12 0C5.58 0 .25 5.33 .25 11.87c0 2.09.55 4.13 1.59 5.94L.15 24l6.34-1.66a11.88 11.88 0 005.63 1.43h.01c6.54 0 11.87-5.33 11.87-11.87a11.8 11.8 0 00-3.48-8.42z"/>
                             </svg>
 
-                            EMITIR MEU CERTIFICADO
+                            RENOVAR E GANHAR 1 ANO
 
                             <span class="transition-transform group-hover:translate-x-1">→</span>
                         </a>
@@ -525,10 +534,10 @@
 
             </div>
         </div>
+        @endif
 
 
 
-        
         {{-- GESTÃO DE EMPRESAS --}}
         <div class="mb-10 mt-4">
             {{-- CABEÇALHO DA SEÇÃO --}}
