@@ -47,7 +47,11 @@ class User extends Authenticatable
      */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'whatsapp_atualizado_em' => 'datetime',
     ];
+
+    /** Prazo (dias) para o usuário reconfirmar o WhatsApp. */
+    public const WHATSAPP_VALIDADE_DIAS = 90;
 
     /**
      * The accessors to append to the model's array form.
@@ -108,5 +112,43 @@ class User extends Authenticatable
 
     public function empresasCompartilhadas(){
         return $this->hasMany(EmpresaCompartilhada::class, 'solicitante_user_id', 'id');
+    }
+
+    /**
+     * WhatsApp ausente ou não confirmado nos últimos WHATSAPP_VALIDADE_DIAS dias.
+     */
+    public function precisaAtualizarWhatsapp(): bool
+    {
+        if (empty($this->whatsapp) || is_null($this->whatsapp_atualizado_em)) {
+            return true;
+        }
+
+        return $this->whatsapp_atualizado_em->lte(now()->subDays(self::WHATSAPP_VALIDADE_DIAS));
+    }
+
+    /**
+     * Usuário sem empresa própria e sem nenhum compartilhamento autorizado.
+     */
+    public function semEmpresaVinculada(): bool
+    {
+        if ($this->empresas()->exists()) {
+            return false;
+        }
+
+        return !$this->empresasCompartilhadas()->where('autorizado', 'S')->exists();
+    }
+
+    /**
+     * WhatsApp formatado para exibição: (62) 99999-8888.
+     */
+    public function getWhatsappFormatadoAttribute(): ?string
+    {
+        if (empty($this->whatsapp)) {
+            return null;
+        }
+
+        $local = substr($this->whatsapp, 2); // remove DDI 55
+
+        return sprintf('(%s) %s-%s', substr($local, 0, 2), substr($local, 2, 5), substr($local, 7));
     }
 }

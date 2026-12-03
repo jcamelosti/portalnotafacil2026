@@ -8,6 +8,36 @@
     <!-- FULL WIDTH -->
     <div class="w-full px-4 py-6 sm:px-6 lg:px-8">
 
+        @if(!empty($pendenciasParametrizacao))
+            @php
+                $msgSuporte = 'Olá! Cadastrei a empresa ' . $empresa->razao_social
+                    . ' (CNPJ ' . $empresa->cpf_cnpj . ') no Portal Nota Fácil e preciso de ajuda para configurar a emissão de notas fiscais.';
+            @endphp
+            <div class="mb-6 p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded-lg shadow" role="alert">
+                <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                    <div>
+                        <p class="font-semibold text-yellow-900">
+                            Esta empresa ainda não está pronta para emitir notas fiscais.
+                        </p>
+                        <p class="mt-1 text-sm text-yellow-800">
+                            Fale com nosso suporte: nós fazemos a parametrização dos dados de emissão para você.
+                            Itens pendentes:
+                        </p>
+                        <ul class="mt-2 text-sm text-yellow-800 list-disc list-inside">
+                            @foreach($pendenciasParametrizacao as $pendencia)
+                                <li>{{ $pendencia }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                    <a href="https://wa.me/{{ config('suporte.whatsapp') }}?text={{ rawurlencode($msgSuporte) }}"
+                       target="_blank" rel="noopener noreferrer"
+                       class="inline-flex items-center justify-center flex-shrink-0 px-4 py-2 text-sm font-bold text-white bg-green-600 rounded-md shadow hover:bg-green-700">
+                        Falar com o suporte no WhatsApp
+                    </a>
+                </div>
+            </div>
+        @endif
+
         <div class="bg-white w-full shadow-xl rounded-lg py-2">
             <h1 class="px-4 py-3">
                 Edição de Empresa

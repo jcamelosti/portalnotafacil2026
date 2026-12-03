@@ -372,6 +372,7 @@
             </div>     
         @endif
 
+        @if($certificadoRenovacao)
         <div class="relative isolate w-full overflow-hidden rounded-3xl
             bg-gradient-to-br from-cool-gray-900 via-teal-900 to-blue-900
             p-6 shadow-2xl sm:p-8 lg:p-10 mt-4">
@@ -400,23 +401,24 @@
                         tracking-widest text-teal-300">
 
                         <span class="h-2 w-2 animate-pulse rounded-full bg-teal-400"></span>
-                        Emissão de Certificado Digital
+                        Renovação de Certificado Digital
                     </span>
 
                     <!-- Título -->
                     <h2 class="mt-5 text-3xl font-black leading-tight
                         text-white sm:text-4xl lg:text-5xl">
 
-                        Seu Certificado Digital
+                        Renove seu Certificado Digital e
                         <span class="bg-gradient-to-r from-teal-300 via-green-400 to-emerald-300
                             bg-clip-text text-transparent">
-                            sem complicação!
+                            ganhe 1 ano de licença!
                         </span>
                     </h2>
 
                     <p class="mt-4 text-base leading-relaxed text-cool-gray-100 sm:text-lg">
-                        Emita seu certificado digital em poucos minutos, com praticidade,
-                        segurança e atendimento personalizado por videoconferência.
+                        Seu certificado está vencendo? Renove com a gente e receba
+                        <strong class="text-white">12 meses de licença do Portal Nota Fácil grátis</strong>.
+                        Você garante a emissão das suas notas e ainda economiza um ano inteiro de mensalidade.
                     </p>
 
                     <!-- Benefícios -->
@@ -424,17 +426,17 @@
 
                         <div class="flex items-center gap-2 text-sm font-semibold text-white">
                             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-green-500/20 text-green-400">✓</span>
-                            Atendimento online
+                            1 ano de licença grátis
                         </div>
 
                         <div class="flex items-center gap-2 text-sm font-semibold text-white">
                             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-green-500/20 text-green-400">✓</span>
-                            Processo simplificado
+                            Renovação 100% online
                         </div>
 
                         <div class="flex items-center gap-2 text-sm font-semibold text-white">
                             <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-green-500/20 text-green-400">✓</span>
-                            Suporte especializado
+                            Sem parar de emitir notas
                         </div>
 
                     </div>
@@ -444,14 +446,20 @@
                         border border-teal-400/30 bg-teal-400/10
                         px-4 py-3 text-left backdrop-blur-sm">
 
-                        <span class="text-2xl">⚡</span>
+                        <span class="text-2xl">🎁</span>
 
                         <div>
                             <p class="text-sm font-extrabold text-teal-300">
-                                Não deixe para depois!
+                                @if($diasVencimentoCertificado < 0)
+                                   Seu certificado venceu em {{ \Carbon\Carbon::parse($certificadoRenovacao->data_validade)->format('d/m/Y') }}!
+                                @elseif($diasVencimentoCertificado == 0)
+                                    Seu certificado vence hoje!
+                                @else
+                                    Seu certificado vence em {{ $diasVencimentoCertificado }} {{ $diasVencimentoCertificado == 1 ? 'dia' : 'dias' }}!
+                                @endif
                             </p>
                             <p class="text-xs text-teal-100">
-                                Solicite seu certificado e agilize suas operações.
+                                Com o certificado vencido você não emite notas. Renove agora e leve o bônus.
                             </p>
                         </div>
                     </div>
@@ -467,14 +475,14 @@
                         px-5 py-3 text-center">
 
                         <p class="text-sm font-black uppercase tracking-wider text-white">
-                            ⚡ Condição especial
+                            🎁 Renove e ganhe 1 ano de licença
                         </p>
                     </div>
 
                     <div class="p-6 text-center sm:p-8">
 
                         <p class="text-sm font-bold uppercase tracking-wider text-cool-gray-500">
-                            Certificado Digital A1 CNPJ
+                            Renovação Certificado A1 CNPJ
                         </p>
 
                         <!-- Preço -->
@@ -488,16 +496,17 @@
                             rounded-full bg-green-50 px-4 py-2
                             text-xs font-bold text-green-700">
 
-                            <span>✓</span>
-                            Atendimento por videoconferência
+                            <span>🎁</span>
+                            + 12 meses de licença grátis
                         </div>
 
                         <p class="mt-4 text-sm leading-relaxed text-cool-gray-500">
-                            Escolha a modalidade ideal para você e conte com nossa equipe.
+                            Renovação por videoconferência, rápida e segura.
+                            O bônus de licença é liberado após a emissão do certificado.
                         </p>
 
                         <!-- Botão -->
-                        <a href="https://wa.me/5562984018589?text=Ol%C3%A1%21%20Tenho%20interesse%20em%20emitir%20meu%20Certificado%20Digital%20a%20partir%20de%20R%24%20149%2C90."
+                        <a href="https://wa.me/{{ config('suporte.whatsapp') }}?text=Ol%C3%A1%21%20Quero%20renovar%20meu%20Certificado%20Digital%20por%20R%24%20149%2C90%20e%20ganhar%201%20ano%20de%20licen%C3%A7a."
                             target="_blank"
                             rel="noopener noreferrer"
                             class="group mt-6 flex w-full items-center justify-center
@@ -511,7 +520,7 @@
                                 <path d="M20.52 3.48A11.8 11.8 0 0012.12 0C5.58 0 .25 5.33 .25 11.87c0 2.09.55 4.13 1.59 5.94L.15 24l6.34-1.66a11.88 11.88 0 005.63 1.43h.01c6.54 0 11.87-5.33 11.87-11.87a11.8 11.8 0 00-3.48-8.42z"/>
                             </svg>
 
-                            EMITIR MEU CERTIFICADO
+                            RENOVAR E GANHAR 1 ANO
 
                             <span class="transition-transform group-hover:translate-x-1">→</span>
                         </a>
@@ -525,10 +534,10 @@
 
             </div>
         </div>
+        @endif
 
 
 
-        
         {{-- GESTÃO DE EMPRESAS --}}
         <div class="mb-10 mt-4">
             {{-- CABEÇALHO DA SEÇÃO --}}
@@ -735,7 +744,7 @@
 
                         <p class="mt-2 text-sm font-semibold"
                         style="color: #374151;">
-                            (62) 98401-8589
+                            {{ config('suporte.telefone_exibicao') }}
                         </p>
 
                         <div class="mt-3 inline-flex items-center gap-2 text-xs font-medium"
@@ -748,7 +757,7 @@
                 </div>
 
                 {{-- BOTÃO WHATSAPP --}}
-                <a href="https://wa.me/5562984018589?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20t%C3%A9cnico"
+                <a href="https://wa.me/{{ config('suporte.whatsapp') }}?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20t%C3%A9cnico"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-bold shadow-sm transition hover:opacity-90"
@@ -775,5 +784,97 @@
             Área do Cliente · Gestão de Notas Fiscais de Serviços
         </p>
 
+        {{-- Espaço para o botão flutuante não cobrir o conteúdo final --}}
+        <div style="height: 5rem;" aria-hidden="true"></div>
+
     </div>
+
+    {{-- BOTÃO FLUTUANTE DE SUPORTE (WHATSAPP) --}}
+    <style>
+        .suporte-fab {
+            position: fixed;
+            right: 1.5rem;
+            bottom: 1.5rem;
+            z-index: 5; /* abaixo do overlay do menu mobile (z-10) e dos modais */
+            display: inline-flex;
+            align-items: center;
+            gap: .625rem;
+            padding: .875rem;
+            border-radius: 9999px;
+            background-color: #16a34a;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: .95rem;
+            box-shadow: 0 10px 25px -5px rgba(22, 163, 74, .45), 0 8px 10px -6px rgba(0, 0, 0, .15);
+            transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease;
+        }
+        .suporte-fab:hover,
+        .suporte-fab:focus {
+            background-color: #15803d;
+            transform: translateY(-3px);
+            box-shadow: 0 14px 30px -5px rgba(22, 163, 74, .55), 0 8px 10px -6px rgba(0, 0, 0, .2);
+            outline: none;
+        }
+        .suporte-fab:focus-visible {
+            box-shadow: 0 0 0 4px rgba(22, 163, 74, .35);
+        }
+        .suporte-fab__icone {
+            position: relative;
+            display: flex;
+            width: 2rem;
+            height: 2rem;
+            align-items: center;
+            justify-content: center;
+        }
+        .suporte-fab__icone::before {
+            content: "";
+            position: absolute;
+            inset: -.6rem;
+            border-radius: 9999px;
+            background-color: rgba(255, 255, 255, .35);
+            animation: suporte-fab-pulso 2s cubic-bezier(0, 0, .2, 1) infinite;
+        }
+        .suporte-fab__texto {
+            display: none;
+            padding-right: .5rem;
+            line-height: 1.1;
+        }
+        .suporte-fab__texto small {
+            display: block;
+            font-size: .7rem;
+            font-weight: 600;
+            opacity: .9;
+        }
+        @media (min-width: 640px) {
+            .suporte-fab { padding: .75rem 1.25rem .75rem .875rem; }
+            .suporte-fab__texto { display: block; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .suporte-fab, .suporte-fab:hover { transition: none; transform: none; }
+            .suporte-fab__icone::before { animation: none; }
+        }
+        @keyframes suporte-fab-pulso {
+            0%   { transform: scale(.6); opacity: .9; }
+            80%, 100% { transform: scale(1.4); opacity: 0; }
+        }
+    </style>
+
+    <a href="https://wa.me/{{ config('suporte.whatsapp') }}?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20t%C3%A9cnico"
+       target="_blank"
+       rel="noopener noreferrer"
+       class="suporte-fab"
+       aria-label="Falar com o suporte técnico pelo WhatsApp"
+       title="Suporte técnico · Seg a Sex, 08h às 17h">
+
+        <span class="suporte-fab__icone">
+            <svg style="position: relative; width: 1.75rem; height: 1.75rem;" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20.52 3.48A11.8 11.8 0 0012.12 0C5.58 0 .25 5.33.25 11.87c0 2.09.55 4.13 1.59 5.94L.15 24l6.34-1.66a11.88 11.88 0 005.63 1.43h.01c6.54 0 11.87-5.33 11.87-11.87a11.8 11.8 0 00-3.48-8.42zM12.13 21.75a9.9 9.9 0 01-5.04-1.38l-.36-.21-3.76.98 1-3.66-.24-.38a9.84 9.84 0 01-1.51-5.23c0-5.45 4.44-9.89 9.9-9.89a9.82 9.82 0 016.99 2.9 9.82 9.82 0 012.89 6.99c0 5.45-4.44 9.88-9.87 9.88z"/>
+            </svg>
+        </span>
+
+        <span class="suporte-fab__texto">
+            Suporte
+            <small>Fale pelo WhatsApp</small>
+        </span>
+    </a>
 </x-app-layout>

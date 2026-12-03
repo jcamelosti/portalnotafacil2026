@@ -143,6 +143,47 @@ class Empresa extends Model
         return $this->hasOne(Certificado::class);
     }
 
+    public function correlacoesTribMunTribNac()
+    {
+        return $this->hasMany(CorrelacaoTribMunTribNac::class, 'empresa_id', 'id');
+    }
+
+    public function empresaNbs()
+    {
+        return $this->hasMany(EmpresaNbs::class, 'empresa_id', 'id');
+    }
+
+    /**
+     * Itens de parametrização para emissão que ainda faltam na empresa.
+     * Lista vazia = empresa configurada.
+     */
+    public function pendenciasParametrizacao(): array
+    {
+        $pendencias = [];
+
+        if (!$this->certificado()->exists()) {
+            $pendencias[] = 'Certificado digital';
+        }
+        if (!$this->atividadesEmpresa()->exists()) {
+            $pendencias[] = 'Atividades (tributação municipal)';
+        }
+        if (!$this->correlacoesTribMunTribNac()->exists()) {
+            $pendencias[] = 'Correlação Cód. Trib. Municipal x Cód. Trib. Nacional';
+        }
+        if (!$this->empresaNbs()->exists()) {
+            $pendencias[] = 'NBS';
+        }
+        // 0 é válido (empresa que nunca emitiu DPS); só falta se não foi informado.
+        if ($this->num_ultimo_dps === null || $this->num_ultimo_dps === '') {
+            $pendencias[] = 'Número do último DPS';
+        }
+        if (empty($this->serie_dps)) {
+            $pendencias[] = 'Série do DPS';
+        }
+
+        return $pendencias;
+    }
+
     public function empresasList($userId = null){
         return ['' =>'Selecione a Empresa'] + $this
             ->select(

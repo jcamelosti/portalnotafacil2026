@@ -39,6 +39,13 @@ return [
         'url' => env('OPENCNPJ_API_URL', 'https://api.opencnpj.org'),
     ],
 
+    // Notificações internas (Utilitarios::sendMessage)
+    'telegram' => [
+        'token' => env('TELEGRAM_BOT_TOKEN'),
+        // IDs separados por vírgula
+        'chat_ids' => array_values(array_filter(array_map('trim', explode(',', (string) env('TELEGRAM_CHAT_IDS', ''))))),
+    ],
+
     'cnaes' => [
         'url' => env('API_CNAES_URL', 'https://cnaes.portalnotafacil.com.br/api/v1'),
         'email' => trim((string) env('API_CNAES_EMAIL')),

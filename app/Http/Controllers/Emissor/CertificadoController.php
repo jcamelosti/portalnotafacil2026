@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Certificado;
 use App\Models\Empresa;
 use App\Utilitarios\CertificadoDigital;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -80,6 +81,98 @@ class CertificadoController extends Controller
             'certificados' => $certificados,
             'empresasList' => $empresasList
         ]);
+    }
+
+    /**
+     * Painel de vencimento dos certificados de todas as empresas
+     * que o usuário possui ou que foram compartilhadas com ele.
+     */
+    public function vencimentos(Request $request)
+    {
+        $userId = Auth::id();
+        $hoje = Carbon::today();
+
+        $filtrosValidos = ['30', '60', '90', 'vencidos', 'sem', 'todos'];
+        $filtro = in_array($request->get('filtro'), $filtrosValidos, true)
+            ? $request->get('filtro')
+            : '60';
+
+        $empresas = $this->empresaModel
+            ->where(function ($q) use ($userId) {
+                $q->where('user_id', $userId)
+                    ->orWhereExists(function ($sub) use ($userId) {
+                        $sub->select(DB::raw(1))
+                            ->from('empresas_compartilhadas')
+                            ->whereColumn('empresas_compartilhadas.empresa_id', 'empresas.id')
+                            ->where('empresas_compartilhadas.solicitante_user_id', $userId)
+                            ->where('empresas_compartilhadas.autorizado', 'S');
+                    });
+            })
+            ->orderBy('razao_social')
+            ->get();
+
+        // Se a empresa tiver mais de um certificado, vale o de maior validade
+        $certificados = $this->certificadoModel
+            ->whereIn('empresa_id', $empresas->pluck('id'))
+            ->whereNotNull('data_validade')
+            ->orderBy('data_validade', 'desc')
+            ->get()
+            ->unique('empresa_id')
+            ->keyBy('empresa_id');
+
+        $linhas = $empresas->map(function ($empresa) use ($certificados, $hoje) {
+            $certificado = $certificados->get($empresa->id);
+            $dias = $certificado
+                ? $hoje->diffInDays($certificado->data_validade, false)
+                : null;
+
+            if (is_null($dias)) {
+                $situacao = 'sem';
+            } elseif ($dias < 0) {
+                $situacao = 'vencido';
+            } elseif ($dias <= 30) {
+                $situacao = 'critico';
+            } elseif ($dias <= 90) {
+                $situacao = 'atencao';
+            } else {
+                $situacao = 'ok';
+            }
+
+            return (object) [
+                'empresa' => $empresa,
+                'certificado' => $certificado,
+                'dias' => $dias,
+                'situacao' => $situacao,
+            ];
+        });
+
+        $resumo = [
+            'vencido' => $linhas->where('situacao', 'vencido')->count(),
+            'critico' => $linhas->where('situacao', 'critico')->count(),
+            'atencao' => $linhas->where('situacao', 'atencao')->count(),
+            'ok' => $linhas->where('situacao', 'ok')->count(),
+            'sem' => $linhas->where('situacao', 'sem')->count(),
+        ];
+
+        $linhas = $linhas->filter(function ($linha) use ($filtro) {
+            switch ($filtro) {
+                case 'todos':
+                    return true;
+                case 'sem':
+                    return $linha->situacao === 'sem';
+                case 'vencidos':
+                    return $linha->situacao === 'vencido';
+                default: // 30, 60, 90: vencidos + vencendo dentro do prazo
+                    return !is_null($linha->dias) && $linha->dias <= (int) $filtro;
+            }
+        });
+
+        // Mais urgentes primeiro; empresas sem certificado no final
+        $linhas = $linhas->sortBy(function ($linha) {
+            return is_null($linha->dias) ? PHP_INT_MAX : $linha->dias;
+        })->values();
+
+        return view('certificados.vencimentos', compact('linhas', 'resumo', 'filtro'));
     }
 
     public function create()
