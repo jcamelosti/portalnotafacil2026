@@ -129,7 +129,7 @@ class NfseNacional extends Controller
         $tomadoresList = $this->tomadoresModel
                 ->tomadoresList(Session::get('empresa_selecionada'));   
         
-        $servicos = $this->servicosModel
+        $base = $this->servicosModel
                 ->when(!empty($campos['tomador_id']), function ($query) use ($campos) {
                 $query->where('tomador_id', $campos['tomador_id']);
             })
@@ -139,13 +139,35 @@ class NfseNacional extends Controller
                     $campos['data_fim'].' 23:59:59'
                 ]);
             })
-            ->where('empresa_id', Session::get('empresa_selecionada'))
+            ->where('empresa_id', Session::get('empresa_selecionada'));
+
+        // Indicadores do conjunto filtrado (antes do filtro de situação)
+        $resumo = (clone $base)
+            ->selectRaw('COUNT(*) AS total')
+            ->selectRaw("SUM(CASE WHEN chave_nfse IS NOT NULL AND chave_nfse <> '' THEN 1 ELSE 0 END) AS emitidas")
+            ->selectRaw("COALESCE(SUM(CASE WHEN chave_nfse IS NOT NULL AND chave_nfse <> '' THEN valor_servico ELSE 0 END), 0) AS valor_emitido")
+            ->first();
+
+        $situacao = $campos['situacao'] ?? '';
+
+        $servicos = (clone $base)
+            ->with(['tomador', 'empresa_cliente'])
+            ->when($situacao === 'emitidas', function ($query) {
+                $query->whereNotNull('chave_nfse')->where('chave_nfse', '<>', '');
+            })
+            ->when($situacao === 'pendentes', function ($query) {
+                $query->where(function ($q) {
+                    $q->whereNull('chave_nfse')->orWhere('chave_nfse', '');
+                });
+            })
             ->orderBy('id', 'DESC')
-            ->paginate(8)->appends($request->all());
+            ->paginate(12)->appends($request->all());
 
         return view('emissor-mei.index')->with([
             'tomadoresList' => $tomadoresList,
-            'servicos' => $servicos
+            'servicos' => $servicos,
+            'resumo' => $resumo,
+            'situacao' => $situacao,
         ]);
     }
 
@@ -168,11 +190,22 @@ class NfseNacional extends Controller
             ->orderBy('codigo', 'asc')
             ->pluck('field1', 'id')
             ->all();
-        
+
+        // Após erro de validação, remonta a opção do município escolhido (o select é de busca remota)
+        $municipios = [];
+        if (old('local_prestacao')) {
+            $municipios = Municipio::join('ufs', 'municipios_ibge.uf_id', '=', 'ufs.id')
+                ->selectRaw("CONCAT(municipios_ibge.municipio, ' - ', ufs.sigla) as nome_completo, municipios_ibge.codigo")
+                ->where('codigo', old('local_prestacao'))
+                ->pluck('nome_completo', 'codigo')
+                ->all();
+        }
+
         return view('emissor-mei.criar')->with([
             'tomadoresList' => $tomadoresList,
             'cod_trib_nac'=> $cod_trib_nac,
             'nbs' => $nbs,
+            'municipios' => $municipios,
         ]);
     }
 
@@ -288,6 +321,8 @@ class NfseNacional extends Controller
     }
 
     public function exibir(Servico $servico){
+        $servico->load(['tomador', 'empresa_cliente', 'municipio', 'codigoTributacao', 'nbs']);
+
         return view('emissor-mei.show')->with([
             'servico' => $servico,
         ]);
