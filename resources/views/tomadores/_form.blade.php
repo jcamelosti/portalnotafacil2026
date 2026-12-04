@@ -1,364 +1,182 @@
+{{--
+    Formulário de tomador nacional (criar/editar).
+    - name="Form1" no <form> é exigido por Formata_Cpf_Cnpj/Valida_Cpf_Cnpj (public/js/fn_geral.js).
+    - IDs usados pelos scripts: txtCpfCnpj, phone_fixo, whatsapp, cep, street, number, district, uf_id, cidade_id.
+--}}
+@php
+    $modoEdicao = request()->routeIs('tomadores.edit');
+    // Remove a opção "Selecione" (chave 0): o Tom Select usa placeholder
+    $opcoesUf = array_filter($estados, fn ($k) => (string) $k !== '0', ARRAY_FILTER_USE_KEY);
+    $opcoesCidade = array_filter($cidades, fn ($k) => (string) $k !== '0', ARRAY_FILTER_USE_KEY);
+    $cidadeAtual = old('cidade_id', $empresa->cidade_id ?: null);
+    $classeCampo = 'block w-full mt-1 text-sm form-input focus:border-blue-400 focus:outline-none focus:shadow-outline-blue';
+@endphp
+
 @include('components.mensagens')
-<div class="px-4 py-3 mb-8 bg-white rounded-lg shadow-md ">
-    @if (!request()->routeIs('tomadores.create'))
-        <label class="block text-sm">
-            <span class="text-gray-700 ">Tomador Nº:</span>
-            {!! Form::text('id', null, ['disabled', 'class'=>'disabled:opacity-50 block w-full mt-1 text-sm
-              focus:border-purple-400 focus:outline-none focus:shadow-outline-purple
-             :shadow-outline-gray form-input', 'placeholder'=>'']) !!}
-        </label>
-    @endif
 
-    <label class="block text-sm">
-        <span class="text-gray-700 ">CNPJ:</span>
-        {!! Form::text('cpf_cnpj', !empty($empresa->cpf_cnpj) ? $empresa->cpf_cnpj_fmt : '', [
-            'onkeypress'=> "Formata_Cpf_Cnpj(this.name,event);",
-            'onkeyup'=>"Formata_Cpf_Cnpj(this.name,event);", 
-            'onblur'=> "Valida_Cpf_Cnpj(this.name,event);",
-            'onpaste'=>"return true;",
-            'id' => 'txtCpfCnpj','required','class'=>'block w-full mt-1 text-sm  
-        focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-        :shadow-outline-gray form-input', 'placeholder'=>'CNPJ ou CPF do Tomador. Obs. Os Dados para CNPJ serão buscados conforme cadastro na receita federal.']) !!}
-        @if ($errors->has('cpf_cnpj'))
-            <span class="text-xs text-red-600 ">
-            <strong>{{ $errors->first('cpf_cnpj') }}</strong>
-        </span>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+    {{-- COLUNA PRINCIPAL --}}
+    <div class="lg:col-span-2 space-y-5">
+
+        {{-- IDENTIFICAÇÃO --}}
+        <section class="bg-white rounded-lg shadow-xs">
+            <header class="flex items-center px-5 py-4 border-b border-gray-100">
+                <span class="flex items-center justify-center w-8 h-8 mr-3 rounded-full bg-blue-100 text-blue-700 text-sm font-bold">1</span>
+                <div>
+                    <h2 class="text-base font-semibold text-gray-800">Identificação</h2>
+                    <p class="text-xs text-gray-500">Dados cadastrais do tomador do serviço</p>
+                </div>
+            </header>
+            <div class="px-5 py-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label class="block text-sm">
+                    <span class="font-medium text-gray-700">CPF/CNPJ <span class="text-red-600">*</span></span>
+                    {!! Form::text('cpf_cnpj', !empty($empresa->cpf_cnpj) ? $empresa->cpf_cnpj_fmt : '', [
+                        'onkeypress' => 'Formata_Cpf_Cnpj(this.name,event);',
+                        'onkeyup' => 'Formata_Cpf_Cnpj(this.name,event);',
+                        'onblur' => 'Valida_Cpf_Cnpj(this.name,event);',
+                        'onpaste' => 'return true;',
+                        'id' => 'txtCpfCnpj',
+                        'required',
+                        'inputmode' => 'numeric',
+                        'autocomplete' => 'off',
+                        'class' => $classeCampo,
+                        'placeholder' => '000.000.000-00 ou 00.000.000/0000-00',
+                    ]) !!}
+                    @error('cpf_cnpj')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+
+                <label class="block text-sm">
+                    <span class="font-medium text-gray-700">Inscrição municipal</span>
+                    {!! Form::text('inscricao_municipal', $empresa->inscricao_municipal, ['maxlength' => 15, 'inputmode' => 'numeric', 'class' => $classeCampo, 'placeholder' => 'Somente números', 'id' => 'inscricao_municipal']) !!}
+                    @error('inscricao_municipal')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+
+                <label class="block text-sm md:col-span-2">
+                    <span class="font-medium text-gray-700">Razão social / Nome <span class="text-red-600">*</span></span>
+                    {!! Form::text('razao_social', $empresa->razao_social, ['maxlength' => '100', 'required', 'class' => $classeCampo, 'placeholder' => 'Razão social ou nome completo']) !!}
+                    @error('razao_social')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+
+                <label class="block text-sm md:col-span-2">
+                    <span class="font-medium text-gray-700">Nome fantasia</span>
+                    {!! Form::text('nome_fantasia', $empresa->nome_fantasia, ['maxlength' => '255', 'class' => $classeCampo, 'placeholder' => 'Nome fantasia']) !!}
+                    @error('nome_fantasia')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+            </div>
+        </section>
+
+        {{-- CONTATO --}}
+        <section class="bg-white rounded-lg shadow-xs">
+            <header class="flex items-center px-5 py-4 border-b border-gray-100">
+                <span class="flex items-center justify-center w-8 h-8 mr-3 rounded-full bg-blue-100 text-blue-700 text-sm font-bold">2</span>
+                <div>
+                    <h2 class="text-base font-semibold text-gray-800">Contato</h2>
+                    <p class="text-xs text-gray-500">O e-mail pode ser usado para o envio da nota</p>
+                </div>
+            </header>
+            <div class="px-5 py-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label class="block text-sm md:col-span-2">
+                    <span class="font-medium text-gray-700">E-mail</span>
+                    {!! Form::text('email', $empresa->email, ['maxlength' => '255', 'class' => $classeCampo, 'placeholder' => 'contato@empresa.com.br']) !!}
+                    @error('email')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+
+                <label class="block text-sm">
+                    <span class="font-medium text-gray-700">Telefone fixo/celular</span>
+                    {!! Form::text('telefone1', $empresa->telefone1, ['class' => $classeCampo, 'inputmode' => 'tel', 'placeholder' => '(00) 0000-0000', 'id' => 'phone_fixo']) !!}
+                    @error('telefone1')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+
+                <label class="block text-sm">
+                    <span class="font-medium text-gray-700">WhatsApp</span>
+                    {!! Form::text('telefone2', $empresa->telefone2, ['class' => $classeCampo, 'inputmode' => 'tel', 'placeholder' => '(00) 00000-0000', 'id' => 'whatsapp']) !!}
+                    @error('telefone2')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+            </div>
+        </section>
+
+        {{-- ENDEREÇO --}}
+        <section class="bg-white rounded-lg shadow-xs">
+            <header class="flex items-center px-5 py-4 border-b border-gray-100">
+                <span class="flex items-center justify-center w-8 h-8 mr-3 rounded-full bg-blue-100 text-blue-700 text-sm font-bold">3</span>
+                <div>
+                    <h2 class="text-base font-semibold text-gray-800">Endereço</h2>
+                    <p class="text-xs text-gray-500">Informe o CEP para preencher o endereço automaticamente</p>
+                </div>
+            </header>
+            <div class="px-5 py-4 grid grid-cols-1 md:grid-cols-6 gap-4">
+                <label class="block text-sm md:col-span-2">
+                    <span class="font-medium text-gray-700">CEP <span class="text-red-600">*</span></span>
+                    {!! Form::text('cep', $empresa->cep, ['required', 'inputmode' => 'numeric', 'autocomplete' => 'off', 'class' => 'cep ' . $classeCampo, 'placeholder' => '00000-000', 'id' => 'cep']) !!}
+                    <p id="cep-status" class="mt-1 text-xs text-gray-500" aria-live="polite"></p>
+                    @error('cep')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+
+                <label class="block text-sm md:col-span-4">
+                    <span class="font-medium text-gray-700">Logradouro <span class="text-red-600">*</span></span>
+                    {!! Form::text('logradouro', $empresa->logradouro, ['required', 'class' => $classeCampo, 'placeholder' => 'Rua, avenida, quadra, lote', 'id' => 'street']) !!}
+                    @error('logradouro')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+
+                <label class="block text-sm md:col-span-2">
+                    <span class="font-medium text-gray-700">Número <span class="text-red-600">*</span></span>
+                    {!! Form::text('numero', $empresa->numero, ['required', 'maxlength' => '6', 'class' => $classeCampo, 'placeholder' => '123 ou S/N', 'id' => 'number']) !!}
+                    @error('numero')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+
+                <label class="block text-sm md:col-span-4">
+                    <span class="font-medium text-gray-700">Complemento <span class="text-red-600">*</span></span>
+                    {!! Form::text('complemento', $empresa->complemento, ['required', 'maxlength' => '60', 'class' => $classeCampo, 'placeholder' => 'Sala, bloco, apto (ou "Não há")']) !!}
+                    @error('complemento')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+
+                <label class="block text-sm md:col-span-2">
+                    <span class="font-medium text-gray-700">Bairro <span class="text-red-600">*</span></span>
+                    {!! Form::text('bairro', $empresa->bairro, ['maxlength' => '255', 'required', 'class' => $classeCampo, 'placeholder' => 'Bairro', 'id' => 'district']) !!}
+                    @error('bairro')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+
+                <label class="block text-sm md:col-span-2" for="uf_id">
+                    <span class="font-medium text-gray-700">UF <span class="text-red-600">*</span></span>
+                    {!! Form::select('uf', $opcoesUf, $uf_id, ['id' => 'uf_id', 'required', 'placeholder' => 'Selecione o estado', 'class' => 'mt-1 w-full text-sm']) !!}
+                    @error('uf')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+
+                <label class="block text-sm md:col-span-2" for="cidade_id">
+                    <span class="font-medium text-gray-700">Cidade <span class="text-red-600">*</span></span>
+                    {!! Form::select('cidade_id', $opcoesCidade, $cidadeAtual, ['id' => 'cidade_id', 'required', 'placeholder' => 'Selecione a cidade', 'class' => 'mt-1 w-full text-sm']) !!}
+                    @error('cidade_id')<p class="mt-1 text-xs font-semibold text-red-600">{{ $message }}</p>@enderror
+                </label>
+            </div>
+        </section>
+    </div>
+
+    {{-- COLUNA LATERAL --}}
+    <div class="space-y-5">
+        @if ($modoEdicao)
+            <div class="bg-white rounded-lg shadow-xs px-5 py-4">
+                <p class="text-xs font-semibold tracking-wide text-gray-500 uppercase">Tomador nº</p>
+                <p class="mt-1 text-2xl font-bold text-gray-800">{{ $empresa->id }}</p>
+            </div>
         @endif
-    </label>
 
-    <label class="block text-sm">
-        <span class="text-gray-700 ">Razão Social:</span>
-        {!! Form::text('razao_social', !empty($empresa->razao_social) ? $empresa->razao_social : '', ['maxlength' => '100','required','class'=>'block w-full mt-1 text-sm  
-        focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-        :shadow-outline-gray form-input', 'placeholder'=>'Razão Social']) !!}
-        @if ($errors->has('razao_social'))
-            <span class="text-xs text-red-600 ">
-            <strong>{{ $errors->first('razao_social') }}</strong>
-            </span>
-        @endif
-    </label>
-    <label class="block text-sm">
-        <span class="text-gray-700 ">Nome Fantasia:</span>
-        {!! Form::text('nome_fantasia', !empty($empresa->nome_fantasia) ? $empresa->nome_fantasia : '', ['maxlength' => '255','class'=>'block w-full mt-1 text-sm  
-        focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-        :shadow-outline-gray form-input', 'placeholder'=>'Nome Fantasia']) !!}
-        @if ($errors->has('nome_fantasia'))
-            <span class="text-xs text-red-600 ">
-            <strong>{{ $errors->first('nome_fantasia') }}</strong>
-            </span>
-        @endif
-    </label>
-    <div class="grid grid-cols-2 gap-1">
-        <label class="block text-sm">
-            <span class="text-gray-700 ">Inscrição Municipal:</span>
-            {!! Form::text('inscricao_municipal', !empty($empresa->inscricao_municipal) ? $empresa->inscricao_municipal : '', ['maxlength' => 15,'class'=>'block w-full mt-1 text-sm 
-            
-            focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-            :shadow-outline-gray form-input', 'placeholder'=>'Inscrição Municipal', 'id'=>'inscricao_municipal']) !!}
-            @if ($errors->has('inscricao_municipal'))
-                <span class="text-xs text-red-600 ">
-                    <strong>{{ $errors->first('inscricao_municipal') }}</strong>
-                </span>
-            @endif
-        </label>
-
-        {{--<label class="block text-sm">
-            <span class="text-gray-700 ">Inscrição Estadual</span>
-            {!! Form::text('telefone2', !empty($empresa->telefone2) ? $empresa->telefone2 : '', ['class'=>'block w-full mt-1 text-sm  
-            focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-            :shadow-outline-gray form-input', 'placeholder'=>'Informe o número de WhatsApp', 'id'=>'whatsapp']) !!}
-            @if ($errors->has('telefone2'))
-                <span class="text-xs text-red-600 ">
-                    <strong>{{ $errors->first('telefone2') }}</strong>
-                </span>
-            @endif
-        </label>--}}
+        <section class="bg-white rounded-lg shadow-xs px-5 py-5" x-data="{ enviando: false }" x-init="$el.closest('form').addEventListener('submit', () => enviando = true)">
+            <button type="submit" :disabled="enviando"
+                    class="w-full inline-flex items-center justify-center px-5 py-3 rounded-lg bg-green-600 text-white text-sm font-semibold shadow-md hover:bg-green-700 transition">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>
+                <span x-show="!enviando">{{ $modoEdicao ? 'Salvar alterações' : 'Salvar tomador' }}</span>
+                <span x-show="enviando" style="display: none;">Salvando...</span>
+            </button>
+            <a href="{{ route('tomadores.index') }}"
+               class="w-full mt-3 inline-flex items-center justify-center px-5 py-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                Cancelar
+            </a>
+            <p class="mt-4 text-xs text-gray-500 leading-relaxed">Campos com <span class="text-red-600">*</span> são obrigatórios.</p>
+        </section>
     </div>
-    <label class="block text-sm">
-        <span class="text-gray-700 ">E-mail para Contato:</span>
-        {!! Form::text('email', !empty($empresa->email) ? $empresa->email : '', ['maxlength' => '255','class'=>'block w-full mt-1 text-sm  
-        focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-        :shadow-outline-gray form-input', 'placeholder'=>'emaildaempresa@provedor.com.br']) !!}
-        @if ($errors->has('email'))
-            <span class="text-xs text-red-600 ">
-            <strong>{{ $errors->first('email') }}</strong>
-            </span>
-        @endif
-    </label>
-
-    <div class="grid grid-cols-2 gap-1">
-        <label class="block text-sm">
-            <span class="text-gray-700 ">Telefone Fixo/Celular:</span>
-            {!! Form::text('telefone1', !empty($empresa->telefone1) ? $empresa->telefone1 : '', ['class'=>'block w-full mt-1 text-sm 
-            
-            focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-            :shadow-outline-gray form-input', 'placeholder'=>'Informe o telefone fixo ou celular de contato', 'id'=>'phone_fixo']) !!}
-            @if ($errors->has('telefone1'))
-                <span class="text-xs text-red-600 ">
-                    <strong>{{ $errors->first('telefone1') }}</strong>
-                </span>
-            @endif
-        </label>
-
-        <label class="block text-sm">
-            <span class="text-gray-700 ">WhatsApp:</span>
-            {!! Form::text('telefone2', !empty($empresa->telefone2) ? $empresa->telefone2 : '', ['class'=>'block w-full mt-1 text-sm  
-            focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-            :shadow-outline-gray form-input', 'placeholder'=>'Informe o número de WhatsApp', 'id'=>'whatsapp']) !!}
-            @if ($errors->has('telefone2'))
-                <span class="text-xs text-red-600 ">
-                    <strong>{{ $errors->first('telefone2') }}</strong>
-                </span>
-            @endif
-        </label>
-    </div>
-
-    <div class="grid grid-cols-2 gap-1">
-        <label class="block text-sm">
-            <span class="text-gray-700 ">CEP:</span>
-            {!! Form::text('cep', !empty($empresa->cep) ? $empresa->cep : '', ['required','class'=>'cep block w-full mt-1 text-sm  
-            focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-            :shadow-outline-gray form-input', 'placeholder'=>'Informe o CEP é o Endereço será Buscado Automaticamente', 'id'=>'cep']) !!}
-            @if ($errors->has('cep'))
-                <span class="text-xs text-red-600 ">
-                <strong>{{ $errors->first('cep') }}</strong>
-            </span>
-            @endif
-        </label>
-    </div>
-
-    <div class="grid grid-cols-2 gap-1">
-        <label class="block text-sm">
-            <span class="text-gray-700 ">Logradouro:</span>
-            {!! Form::text('logradouro', !empty($empresa->logradouro) ? $empresa->logradouro : '', ['required','class'=>'block w-full mt-1 text-sm  
-            focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-            :shadow-outline-gray form-input', 'placeholder'=>'Endereço da Empresa: Rua X, Quadra Y Lote B', 'id'=>'street']) !!}
-            @if ($errors->has('logradouro'))
-                <span class="text-xs text-red-600 ">
-                <strong>{{ $errors->first('logradouro') }}</strong>
-            </span>
-            @endif
-        </label>
-
-        <label class="block text-sm">
-            <span class="text-gray-700 ">Número:</span>
-            {!! Form::number('numero', !empty($empresa->numero) ? $empresa->numero : ' ', ['required','maxlength' => '6','class'=>'block w-full mt-1 text-sm  
-            focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-            :shadow-outline-gray form-input', 'placeholder'=>'0','id'=>'number']) !!}
-            @if ($errors->has('numero'))
-                <span class="text-xs text-red-600 ">
-                <strong>{{ $errors->first('numero') }}</strong>
-            </span>
-            @endif
-        </label>
-    </div>
-    <div class="grid grid-cols-1 gap-1">
-        <label class="block text-sm">
-            <span class="text-gray-700 ">Complento:</span>
-            {!! Form::text('complemento', !empty($empresa->complemento) ? $empresa->complemento : '', ['maxlength' => '60','class'=>'block w-full mt-1 text-sm 
-            
-            focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-            :shadow-outline-gray form-input', 'placeholder'=>'Complemento']) !!}
-            @if ($errors->has('complemento'))
-                <span class="text-xs text-red-600 ">
-                <strong>{{ $errors->first('complemento') }}</strong>
-            </span>
-            @endif
-        </label>
-    </div>
-    <div class="grid grid-cols-4 gap-1">
-        <label class="block text-sm">
-            <span class="text-gray-700 ">Bairro:</span>
-            {!! Form::text('bairro', !empty($empresa->bairro) ? $empresa->bairro : '', ['maxlength' => '255','required','class'=>'block w-full mt-1 text-sm  
-            focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-            :shadow-outline-gray form-input', 'placeholder'=>'Bairro', 'id'=>'district']) !!}
-            @if ($errors->has('bairro'))
-                <span class="text-xs text-red-600 ">
-                <strong>{{ $errors->first('bairro') }}</strong>
-            </span>
-            @endif
-        </label>
-
-        <label class="block text-sm">
-            <span class="text-gray-700 ">UF:</span>
-            {!! Form::select('uf',
-            $estados
-            ,$uf_id, ['id'=>'uf_id', 'required','class'=>'select2 block w-full mt-1 text-sm  
-            form-select
-            focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
-            @if ($errors->has('uf'))
-                <span class="text-xs text-red-600 ">
-                <strong>{{ $errors->first('uf') }}</strong>
-            </span>
-            @endif
-        </label>
-        <div id="containerCidade">
-            <label class="block text-sm w-10/12" id="cidade_id">
-                <span class="text-gray-700 ">Cidade:</span>
-                {!! Form::select('cidade_id', $cidades, $empresa->cidade_id, ['maxlength' => '255','required','class'=>'select2 block w-full mt-1 text-sm  
-                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
-                :shadow-outline-gray form-input', 'placeholder'=>'', 'id' => 'cidade_id']) !!}
-                @if ($errors->has('cidade_id'))
-                    <span class="text-xs text-red-600 ">
-                    <strong>{{ $errors->first('cidade_id') }}</strong>
-                </span>
-                @endif
-            </label>
-        </div>
-    </div>
-</div>
-
-<div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-    <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
-        <a href="{{ route('empresas.index') }}"
-           class="inline-flex justify-center w-full rounded-md border border-gray-300 px-4 py-2 bg-white text-base leading-6 font-medium text-gray-700 shadow-sm hover:text-gray-500 focus:outline-none focus:border-blue-300 focus:shadow-outline-blue transition ease-in-out duration-150 sm:text-sm sm:leading-5">
-            Cancelar
-        </a>
-    </span>
-    <span class="flex w-full rounded-md shadow-sm sm:ml-3 sm:w-auto">
-        <button type="submit" type="button"
-                class="inline-flex justify-center w-full rounded-md border border-transparent px-4 py-2 bg-green-600 text-base leading-6 font-medium text-white shadow-sm hover:bg-green-500 focus:outline-none focus:border-green-700 focus:shadow-outline-green transition ease-in-out duration-150 sm:text-sm sm:leading-5">
-            Salvar
-        </button>
-    </span>
 </div>
 
 @section('jquery')
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"
-            integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-masker/1.2.0/vanilla-masker.min.js"
-            integrity="sha512-RbMQw6xKGymv6bRMO4z5OxHBzzem7BPEQX7nTJC9G08A70gXdUka76Rvgey83MsSXrIEJddog0vxUKN6iTce2Q=="
-            crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="https://cdn.es.gov.br/scripts/jquery/jquery-maskedinput/1.4.1/jquery.maskedinput-1.4.1.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-beta.1/dist/js/select2.min.js"></script>
-    <script src="{{ asset('js/fn_geral.js') }}"></script>
-    <script type="text/javascript">
-        function triggerEvent(el, type) {
-            if ('createEvent' in document) {
-                var e = document.createEvent('HTMLEvents');
-                e.initEvent(type, false, true);
-                el.dispatchEvent(e);
-            }
-        }
-
-       function inputHandler(masks, max, event) {
-            var c = event.target;
-            var v = c.value.replace(/\D/g, '');
-            var m = c.value.length > max ? 1 : 0;
-            VMasker(c).unMask();
-            VMasker(c).maskPattern(masks[m]);
-            c.value = VMasker.toPattern(v, masks[m]);
-        }
-
-        //Cep
-        var cepMask = ['99999-999'];
-        var cep = document.querySelector('#cep');
-        VMasker(cep).maskPattern(cepMask[0]);
-        cep.addEventListener('input', inputHandler.bind(undefined, cepMask, 14), false);
-
-        //tratamentos mascaras
-        //Telefone
-        var telMask = ['(99) 9999-99999', '(99) 99999-9999'];
-        var tel = document.querySelector('#phone_fixo');
-        VMasker(tel).maskPattern(telMask[0]);
-        tel.addEventListener('input', inputHandler.bind(undefined, telMask, 14), false);
-
-        var tel2 = document.querySelector('#whatsapp');
-        VMasker(tel2).maskPattern(telMask[0]);
-        tel2.addEventListener('input', inputHandler.bind(undefined, telMask, 14), false);
-    </script>
-    <script type="text/javascript">
-        $(document).ready(function(){
-            var somenteNumeros = function(valor){
-                return valor.replace(/\D/g, '');
-            };
-            var trim = function(valor){
-                return valor.replace(" ", "");
-            };
-
-            var consultaCep1 = function(cep){
-                if(cep != '7500-000' && cep.length >= 9) {
-                    $.getJSON(
-                        "//cdn.apicep.com/file/apicep/" + cep + ".json",
-                        function(result) {
-                            if (result.status === 200) {
-                                //$("input#cidade_id").val(result.city).trigger('change');
-                                $("input#district").val(result.district);
-                                $("input#street").val(result.address);
-                                $('#uf').val(result.state);
-                                console.log('Achou o CEP na API CEP.');
-                            } 
-                        }
-                    ).fail(function() {
-                        console.log('Erro API CEP.');
-                        //buscarViaCep(cep);
-                    });
-                }
-            };
-
-            $('#cep').on('keyup', function(e){
-                var valor = $(this).val();
-                //Nova variável "cep" somente com dígitos.
-                var cep = somenteNumeros(valor);
-
-                //Verifica se campo cep possui valor informado.
-                if (cep != "") {
-                    //Expressão regular para validar o CEP.
-                    var validacep = /^[0-9]{8}$/;
-                    //Valida o formato do CEP.
-                    if(validacep.test(cep)) {consultaCep1(valor);}
-                }
-            });
-
-            $('#cep').on('blur', function(e){
-                var valor = $(this).val();
-                //Nova variável "cep" somente com dígitos.
-                var cep = somenteNumeros(valor);
-
-                //Verifica se campo cep possui valor informado.
-                if (cep != "") {
-                    //Expressão regular para validar o CEP.
-                    var validacep = /^[0-9]{8}$/;
-                    //Valida o formato do CEP.
-                    if(validacep.test(cep)) {
-                        consultaCep1(valor);
-                    }
-                }
-            });
-        });
-    </script>
-    <script>
-        $(function() {
-            $('.date').mask('99/99/9999');
-        });
-    </script>
-    
-    <script type="text/javascript">
-        $(function(){
-            $('#uf_id').change(function(e){
-                $('#cidade_id').remove();
-                if( $(this).val() != '' ) {
-                    e.preventDefault();
-
-                    $.ajax({
-                    type      : 'GET',
-                    url: base_url + '/consultar/cidades/' + $(this).val(),
-                    contentType: false,
-                    cache: false,
-                    processData: false,
-                    success : function(result){
-                        $('#cidade_id').remove();
-                        $('#containerCidade').append(result);
-                    },
-                    error : function(){
-                        alert('Verifique os dados Informados e tente novamente.');
-                    }
-                    });
-                } else {
-                    //$('.comboBoxCidades1').show();
-                    //$('.comboBoxCidades1').html('<option value="">Escolha o Estado</option>');
-                }
-            });
-        });
-    </script>
+    @include('tomadores._form-scripts')
 @endsection

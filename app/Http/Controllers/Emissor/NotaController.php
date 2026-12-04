@@ -119,7 +119,7 @@ class NotaController extends Controller
             return redirect()->route('nota.index');
         }
 
-        $notas = $this->notasEmitidas
+        $base = $this->notasEmitidas
             ->where('empresa_id', Session::get('empresa_selecionada'))
             ->when(!empty($data['data_inicio']) && !empty($data['data_fim']), function ($query) use ($data) {
                 $query->whereBetween('created_at', [
@@ -128,12 +128,25 @@ class NotaController extends Controller
                 ]);
             })
             ->where(function($query) use($campos) {
-                if(isset($campos['tomador_id']) && $campos['tomador_id'] != '0'){
+                // "" (opção "Selecione") e "0" significam todos os tomadores
+                if(!empty($campos['tomador_id']) && $campos['tomador_id'] != '0'){
                     $query->where('tomador_id', $campos['tomador_id']);
                 }
-            })
+            });
+
+        // Indicadores do período filtrado
+        $resumo = (clone $base)
+            ->selectRaw('COUNT(*) AS total')
+            ->selectRaw("SUM(CASE WHEN cancelada = '0' THEN 1 ELSE 0 END) AS ativas")
+            ->selectRaw("COALESCE(SUM(CASE WHEN cancelada = '0' THEN valor ELSE 0 END), 0) AS valor_ativas")
+            ->selectRaw("SUM(CASE WHEN cancelada <> '0' THEN 1 ELSE 0 END) AS canceladas")
+            ->first();
+
+        $notas = (clone $base)
+            ->with(['tomador', 'empresa'])
             ->orderBy('num_nfse', 'desc')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         $tomadoresList = $this->tomadorModel
             ->tomadoresList(Session::get('empresa_selecionada'));
@@ -142,7 +155,8 @@ class NotaController extends Controller
             'notas' => $notas, 
             'empresa' => $empresaSelecionada,
             'data' => $data,
-            'tomadoresList' => $tomadoresList
+            'tomadoresList' => $tomadoresList,
+            'resumo' => $resumo,
         ]);
     }
 

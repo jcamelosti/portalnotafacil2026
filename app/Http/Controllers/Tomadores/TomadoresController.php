@@ -37,23 +37,42 @@ class TomadoresController extends Controller
     public function index()
     {
         $campos = request()->all();
-        
-        $tomadores = $this->tomadorModel
-            ->orderBy('id', 'desc')
-            ->where('empresa_id',  Session::get('empresa_selecionada'))
+        $busca = trim((string) ($campos['busca'] ?? ''));
+        $empresaId = Session::get('empresa_selecionada');
+
+        $base = $this->tomadorModel->where('empresa_id', $empresaId);
+
+        $total = (clone $base)->count();
+
+        $tomadores = (clone $base)
+            ->with('cidade.estado')
             ->where(function($query) use($campos) {
-                if(isset($campos['tomador_id']) && $campos['tomador_id'] != '0'){
+                if(!empty($campos['tomador_id']) && $campos['tomador_id'] != '0'){
                     $query->where('id', $campos['tomador_id']);
                 }
             })
-            ->paginate(4);
+            ->when($busca !== '', function ($query) use ($busca) {
+                $termo = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $busca) . '%';
+                $digitos = preg_replace('/\D/', '', $busca);
 
-        $tomadoresList = $this->tomadorModel
-            ->tomadoresList(Session::get('empresa_selecionada'));
-    
+                $query->where(function ($q) use ($termo, $digitos) {
+                    $q->where('razao_social', 'like', $termo)
+                        ->orWhere('nome_fantasia', 'like', $termo)
+                        ->orWhere('email', 'like', $termo);
+
+                    if ($digitos !== '') {
+                        $q->orWhere('cpf_cnpj', 'like', "%{$digitos}%");
+                    }
+                });
+            })
+            ->orderBy('id', 'desc')
+            ->paginate(15)
+            ->withQueryString();
+
         return view('tomadores.index')->with([
             'tomadores' => $tomadores,
-            'tomadoresList' => $tomadoresList
+            'busca' => $busca,
+            'total' => $total,
         ]);
     }
 
@@ -70,7 +89,6 @@ class TomadoresController extends Controller
         $referer = request()->headers->get('referer');
 
         $estados = $this->estadoModel->getListaEstados();
-        $cidades = $this->municipioModel->municipios();
 
         $dados_busca_cnpj = Session::has('nova_empresa');
 
@@ -88,11 +106,17 @@ class TomadoresController extends Controller
             }
         }
         
+        $ufId = old('uf', !empty($estado) ? $estado->id : 9);
+
+        // Somente municípios da UF selecionada (antes carregava todos os municípios do país)
+        $cidades = $this->municipioModel->municipios($ufId);
+
         return view('tomadores.criar')->with([
             'empresa' => $tomador,
             'estados' => $estados,
             'cidades' => $cidades,
-            'uf_id' => !empty($estado) ? $estado->id : 9
+            'uf_id' => $ufId,
+            'ufSiglas' => $this->estadoModel->pluck('id', 'sigla')->all(),
         ]);
     }
 
@@ -183,6 +207,7 @@ class TomadoresController extends Controller
         $dados = $request->all();
         $dados['empresa_id'] = Session::get('empresa_selecionada');
         $dados['cpf_cnpj'] = "NAO_INFORMADO";
+        $dados['cidade_id'] = '99999'; // "FORA DO PAIS" (municipios_ibge); o form não envia cidade
         $dados['cep'] = '00000000';
         $dados['bairro'] = "NAO_INFORMADO";
 
@@ -234,7 +259,7 @@ class TomadoresController extends Controller
         }       
 
         $cidade = $tomador->cidade()->first();
-        $uf_id = $tomador->cidade()->first()->estado()->first()->id;
+        $uf_id = old('uf', $tomador->cidade()->first()->estado()->first()->id);
         $cidades = $this->municipioModel->municipios($uf_id);
 
         $paises = $this->paisesModel->paises();
@@ -246,7 +271,8 @@ class TomadoresController extends Controller
             'uf_id' => $uf_id,
             'cidade' => $cidade,
             'cidades' => $cidades,
-            'paises' => $paises
+            'paises' => $paises,
+            'ufSiglas' => $this->estadoModel->pluck('id', 'sigla')->all(),
         ]);
     }
 
@@ -282,6 +308,7 @@ class TomadoresController extends Controller
     {
         $dados = $request->all();
         $dados['cpf_cnpj'] = "NAO_INFORMADO";
+        $dados['cidade_id'] = '99999'; // "FORA DO PAIS" (municipios_ibge)
 
         $tomador = $this->tomadorModel->find($id);
         
@@ -330,11 +357,24 @@ class TomadoresController extends Controller
     {
         $q = $request->q;
         
+        // Sempre restrito à empresa selecionada. As condições de busca ficam agrupadas:
+        // sem o agrupamento, o OR expunha tomadores de outras empresas.
+        // Mesma regra de Tomador::tomadoresList(): tomadores da empresa + tomador genérico 99999999999.
+        $empresaId = Session::get('empresa_selecionada');
         $empresas = Tomador::query()
+            ->where(function ($w) use ($empresaId) {
+                $w->where('empresa_id', $empresaId)
+                  ->orWhere('cpf_cnpj', '99999999999');
+            })
             ->when($q, function($query) use ($q){
-                $query->where('empresa_id', Session::get('empresa_selecionada'));
-                $query->where('razao_social','like',"%{$q}%")
+                $digitos = preg_replace('/\D/', '', $q);
+                $query->where(function ($w) use ($q, $digitos) {
+                    $w->where('razao_social','like',"%{$q}%")
                       ->orWhere('cpf_cnpj','like',"%{$q}%");
+                    if ($digitos !== '' && $digitos !== $q) {
+                        $w->orWhere('cpf_cnpj','like',"%{$digitos}%");
+                    }
+                });
             })
             ->limit(10)
             ->get(['id','razao_social','cpf_cnpj']);

@@ -12,6 +12,7 @@ use App\Models\License;
 use App\Models\NotaEmitida;
 //use App\Models\NotaEmitida;
 use App\Models\PlanoVariacao;
+use App\Models\Servico;
 use App\Utilitarios\Utilitarios;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -81,28 +82,6 @@ class DashboardController extends Controller
         }
         $this->empresa->save();*/
 
-        $notasEmitidas = [];
-        $notasCanceladas= [];
-        $notasEmitidasTotal= [];
-        $notasCanceladasTotal= [];
-        $notas= [];   
-
-        $notas = $this->notasEmitidas
-            ->where('empresa_id', Session::get('empresa_selecionada'))
-            /*->when(!empty($data['data_inicio']) && !empty($data['data_fim']), function ($query) use ($data) {
-                $query->whereBetween('created_at', [
-                    $data['data_inicio'].' 00:00:00',
-                    $data['data_fim'].' 23:59:59'
-                ]);
-            })
-            ->where(function($query) use($campos) {
-                if(isset($campos['tomador_id']) && $campos['tomador_id'] != '0'){
-                    $query->where('tomador_id', $campos['tomador_id']);
-                }
-            })*/
-            ->orderBy('id', 'desc')
-            ->paginate(10);
-        
         $certificadoCliente = Certificado::where('empresa_id', Session::get('empresa_selecionada'))
             ->first();
 
@@ -120,14 +99,65 @@ class DashboardController extends Controller
             }
         }
 
-        return view('dashboard_cliente')->with([
+        // MEI emite pela NFS-e Nacional: as notas ficam em `servicos` (chave_nfse preenchida).
+        // Demais empresas: `notas_emitidas`.
+        $ehMei = (int) $this->empresa->is_mei === 1;
+        $dados = $ehMei
+            ? $this->dadosPainelMei($this->empresa->id)
+            : $this->dadosPainelPadrao($this->empresa->id);
+
+        return view('dashboard_cliente')->with(array_merge([
             'empresa' => $this->empresa,
-            'notasEmitidas' => $notasEmitidas,
-            'notasCanceladas' => $notasCanceladas,
-            'notasEmitidasTotal' => $notasEmitidasTotal,
-            'notasCanceladasTotal' => $notasCanceladasTotal,
-            'notas' => $notas
-        ]);
+            'ehMei' => $ehMei,
+            'certificado' => $certificadoCliente,
+        ], $dados));
+    }
+
+    /**
+     * Painel de empresa não MEI: notas_emitidas.
+     */
+    private function dadosPainelPadrao(int $empresaId): array
+    {
+        $inicioMes = Carbon::now()->startOfMonth();
+
+        $resumo = NotaEmitida::where('empresa_id', $empresaId)
+            ->selectRaw('COUNT(*) AS total')
+            ->selectRaw("SUM(CASE WHEN created_at >= ? AND cancelada = '0' THEN 1 ELSE 0 END) AS emitidas_mes", [$inicioMes])
+            ->selectRaw("COALESCE(SUM(CASE WHEN created_at >= ? AND cancelada = '0' THEN valor ELSE 0 END), 0) AS valor_mes", [$inicioMes])
+            ->selectRaw("SUM(CASE WHEN created_at >= ? AND cancelada <> '0' THEN 1 ELSE 0 END) AS canceladas_mes", [$inicioMes])
+            ->first();
+
+        $notas = NotaEmitida::with('tomador')
+            ->where('empresa_id', $empresaId)
+            ->orderBy('id', 'desc')
+            ->paginate(10);
+
+        return compact('resumo', 'notas');
+    }
+
+    /**
+     * Painel de empresa MEI: servicos com NFS-e Nacional emitida (chave_nfse).
+     */
+    private function dadosPainelMei(int $empresaId): array
+    {
+        $inicioMes = Carbon::now()->startOfMonth();
+        $emitida = "(chave_nfse IS NOT NULL AND chave_nfse <> '')";
+
+        $resumo = Servico::where('empresa_id', $empresaId)
+            ->selectRaw("SUM(CASE WHEN {$emitida} THEN 1 ELSE 0 END) AS total")
+            ->selectRaw("SUM(CASE WHEN {$emitida} AND COALESCE(data_emissao, created_at) >= ? THEN 1 ELSE 0 END) AS emitidas_mes", [$inicioMes->toDateString()])
+            ->selectRaw("COALESCE(SUM(CASE WHEN {$emitida} AND COALESCE(data_emissao, created_at) >= ? THEN valor_servico ELSE 0 END), 0) AS valor_mes", [$inicioMes->toDateString()])
+            ->selectRaw("SUM(CASE WHEN NOT {$emitida} THEN 1 ELSE 0 END) AS pendentes")
+            ->first();
+
+        $notas = Servico::with(['tomador', 'empresa_cliente'])
+            ->where('empresa_id', $empresaId)
+            ->whereNotNull('chave_nfse')
+            ->where('chave_nfse', '<>', '')
+            ->orderBy('id', 'desc')
+            ->paginate(10);
+
+        return compact('resumo', 'notas');
     }
 
     public function dashboard(){
