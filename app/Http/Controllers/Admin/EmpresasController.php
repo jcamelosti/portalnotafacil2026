@@ -77,9 +77,18 @@ class EmpresasController extends Controller
         $campos = $request->all();
 
         $empresas = $this->empresaModel
+            ->select('empresas.*')
+            ->with(['responsavel', 'cidade'])
+            // Última validade de licença (Y-m-d) numa única consulta; o accessor validate_licenca consulta por linha.
+            ->selectSub(function ($sub) {
+                $sub->from('licenses')
+                    ->selectRaw('MAX(validate)')
+                    ->whereColumn('licenses.empresa_id', 'empresas.id');
+            }, 'validade_licenca')
             ->orderBy('razao_social', 'ASC')
             ->where(function($query) use($campos) {
-                if(isset($campos['empresa_id']) && $campos['empresa_id'] != '0'){
+                // empty(): a opção "Selecione a Empresa" envia '' e não deve filtrar.
+                if(!empty($campos['empresa_id'])){
                     $query->where('id', $campos['empresa_id']);
                 }
                 if(isset($campos['cidade_id']) && $campos['cidade_id'] != ''){
@@ -87,6 +96,12 @@ class EmpresasController extends Controller
                 }
             })
             ->paginate(20)->withQueryString();
+
+        $resumo = DB::table('empresas')
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("COALESCE(SUM(is_mei = '1'), 0) as mei")
+            ->selectRaw('COALESCE(SUM(EXISTS(SELECT 1 FROM licenses WHERE licenses.empresa_id = empresas.id AND licenses.validate >= CURDATE())), 0) as licencas_ativas')
+            ->first();
 
         /*$cidades = Municipio::whereExists(function ($query) {
                 $query->select(DB::raw(1))
@@ -127,7 +142,12 @@ class EmpresasController extends Controller
         return view('admin.empresas.index')->with([
             'empresas' => $empresas,
             'empresasList' => $empresasList,
-            'cidades' => $cidades
+            'cidades' => $cidades,
+            'resumo' => $resumo,
+            'pesquisa' => [
+                'empresa_id' => $campos['empresa_id'] ?? null,
+                'cidade_id' => $campos['cidade_id'] ?? null,
+            ],
         ]);
     }
 
@@ -158,21 +178,33 @@ class EmpresasController extends Controller
      */
     public function store(Request $request)
     {
-        $cnpj = preg_replace('/[^0-9]/', '', $request->input('cpf_cnpj'));
+        $cnpj = preg_replace('/[^0-9]/', '', (string) $request->input('cpf_cnpj'));
 
-        $dadosEmpresa = Utilitarios::consultarEmpresaCNPJ($cnpj);
-        
+        if (strlen($cnpj) !== 14) {
+            return back()->withInput()->withErrors(['cpf_cnpj' => 'Informe um CNPJ com 14 dígitos.']);
+        }
+
+        // Empresa já cadastrada: não precisa consultar a Receita.
         $cadastroExiste = $this->empresaModel->where('cpf_cnpj', $cnpj)->first();
 
         if(is_null($cadastroExiste)){
+            $dadosEmpresa = Utilitarios::consultarEmpresaCNPJ($cnpj);
+
+            // A consulta retorna [] em erro (CNPJ inválido, limite da API, falha de rede).
+            if (empty($dadosEmpresa) || empty($dadosEmpresa['razao_social'])) {
+                return back()->withInput()->withErrors([
+                    'cpf_cnpj' => 'Não foi possível consultar este CNPJ na Receita Federal. Confira o número ou tente novamente em alguns minutos.',
+                ]);
+            }
+
             $cidade = $this->municipioModel
                 ->leftJoin('ufs', 'ufs.id', '=', 'municipios_ibge.uf_id')
-                ->where('municipios_ibge.municipio', $dadosEmpresa['municipio'])
-                ->where('ufs.sigla', $dadosEmpresa['uf'])
+                ->where('municipios_ibge.municipio', $dadosEmpresa['municipio'] ?? null)
+                ->where('ufs.sigla', $dadosEmpresa['uf'] ?? null)
                 ->first();
             
             $empresaAdd = $this->empresaModel->fill($dadosEmpresa);
-            $empresaAdd->cidade_id = $cidade->codigo;
+            $empresaAdd->cidade_id = optional($cidade)->codigo;
             $empresaAdd->user_id = 1;
             $empresaAdd->inscricao_municipal = '00000';
             $empresaAdd->save();
@@ -189,6 +221,9 @@ class EmpresasController extends Controller
             ]);            
 
             session()->flash('message', 'Empresa cadastrada com sucesso.');
+            if (is_null($cidade)) {
+                session()->flash('info', 'O município retornado pela Receita não foi encontrado na base. Informe o município na edição.');
+            }
             return redirect()->route('admin.empresas.edit', $empresaAdd->id);
         }else{
             session()->flash('message', 'Empresa já Cadastrada.');
@@ -249,7 +284,9 @@ class EmpresasController extends Controller
             'ambientes_emissao' => $ambientes_emissao,
             'regimes_apuracao_sn' => $regimes_apuracao_sn,
             'situacao_simples_nacional' => $situacao_simples_nacional,
-            'tipos_regime_esp_trib_mun' => $tipos_regime_esp_trib_mun,           
+            'tipos_regime_esp_trib_mun' => $tipos_regime_esp_trib_mun,
+            'ufSiglas' => $this->estadoModel->pluck('id', 'sigla'),
+            'pendenciasParametrizacao' => $empresa->pendenciasParametrizacao(),
         ]);
     }
 
@@ -336,9 +373,19 @@ class EmpresasController extends Controller
      * @param  int  $id
      * @return \Illuminate\Http\Response
      */
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
         $empresaId = $id; 
+
+        // Confirmação também no servidor: o documento digitado precisa ser o da empresa.
+        $documento = DB::table('empresas')->where('id', $empresaId)->value('cpf_cnpj');
+        $confirmacao = preg_replace('/\D/', '', (string) $request->input('confirmacao'));
+
+        if (!is_null($documento) && $confirmacao !== preg_replace('/\D/', '', (string) $documento)) {
+            session()->flash('danger', 'Confirmação inválida: digite o CPF/CNPJ da empresa para excluí-la.');
+            return redirect()->route('admin.empresas.remover-dados', $empresaId);
+        }
+
         return DB::transaction(function () use ($empresaId) {
 
             // Verifica e bloqueia a empresa durante a operação

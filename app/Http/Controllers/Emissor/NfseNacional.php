@@ -27,6 +27,19 @@ class NfseNacional extends Controller
     private $servicosModel;
     private $empresaModel;
 
+    /**
+     * O serviço vem por route model binding: só a empresa selecionada na sessão pode
+     * vê-lo, alterá-lo, duplicá-lo ou transmiti-lo (antes bastava trocar o ID na URL).
+     */
+    private function garantirServicoDaEmpresa(Servico $servico): void
+    {
+        abort_unless(
+            Session::has('empresa_selecionada')
+                && (int) $servico->empresa_id === (int) Session::get('empresa_selecionada'),
+            404
+        );
+    }
+
     public function __construct(Tomador $tomadoresModel, Servico $servicosModel, Empresa $empresaModel){
         $this->tomadoresModel = $tomadoresModel;
         $this->servicosModel = $servicosModel;
@@ -111,6 +124,7 @@ class NfseNacional extends Controller
     }
 
     public function duplicar(Servico $servico){
+        $this->garantirServicoDaEmpresa($servico);
         $novoServico = $servico->replicate();
 
         $novoServico->created_at = now();
@@ -245,6 +259,7 @@ class NfseNacional extends Controller
     }
 
     public function editar(Servico $servico){
+        $this->garantirServicoDaEmpresa($servico);
         $tomadoresList = $this->tomadoresModel
             ->tomadoresList(Session::get('empresa_selecionada'));
 
@@ -289,6 +304,8 @@ class NfseNacional extends Controller
 
     public function atualizar(ServicoCreateRequest $request, Servico $servico)
     {
+        $this->garantirServicoDaEmpresa($servico);
+
         try {
             DB::beginTransaction();
 
@@ -321,6 +338,7 @@ class NfseNacional extends Controller
     }
 
     public function exibir(Servico $servico){
+        $this->garantirServicoDaEmpresa($servico);
         $servico->load(['tomador', 'empresa_cliente', 'municipio', 'codigoTributacao', 'nbs']);
 
         return view('emissor-mei.show')->with([
@@ -329,6 +347,7 @@ class NfseNacional extends Controller
     }
 
     public function transmitir(Servico $servico){
+        $this->garantirServicoDaEmpresa($servico);
         if(!empty($servico->chave_nfse)){
             session()->flash('danger', 'Nota Fiscal de Serviço Nacional já emitida.');
             return redirect()->route('servicos-mei.index');
@@ -557,6 +576,7 @@ class NfseNacional extends Controller
     }
 
     public function danfe(Servico $servico){
+        $this->garantirServicoDaEmpresa($servico);
         set_time_limit(900);
        
          if(empty($servico->chave_nfse)){

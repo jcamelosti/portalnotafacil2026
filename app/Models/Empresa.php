@@ -184,6 +184,24 @@ class Empresa extends Model
         return $pendencias;
     }
 
+    /**
+     * Empresas que o usuário pode acessar na área do cliente: as próprias e as
+     * compartilhadas com ele com autorização ('S'). Mesma regra de empresasList.
+     */
+    public function scopeAcessivelPor($query, $userId)
+    {
+        return $query->where(function ($q) use ($userId) {
+            $q->where('empresas.user_id', $userId)
+                ->orWhereExists(function ($sub) use ($userId) {
+                    $sub->select(DB::raw(1))
+                        ->from('empresas_compartilhadas')
+                        ->whereColumn('empresas_compartilhadas.empresa_id', 'empresas.id')
+                        ->where('empresas_compartilhadas.solicitante_user_id', $userId)
+                        ->where('empresas_compartilhadas.autorizado', 'S');
+                });
+        });
+    }
+
     public function empresasList($userId = null){
         return ['' =>'Selecione a Empresa'] + $this
             ->select(

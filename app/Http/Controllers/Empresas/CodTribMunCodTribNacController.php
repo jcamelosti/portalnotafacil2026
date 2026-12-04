@@ -8,6 +8,7 @@ use App\Models\CorrelacaoTribNacNbs;
 use App\Models\Empresa;
 use App\Models\EmpresaAtividade;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -26,6 +27,7 @@ class CodTribMunCodTribNacController extends Controller
     }
 
     public function index(Request $request, Empresa $empresa){
+        $this->autorizar($empresa);
         $query = CorrelacaoTribMunTribNac::porEmpresa($empresa->id);
 
         $codTribs = $query
@@ -39,6 +41,7 @@ class CodTribMunCodTribNacController extends Controller
     }
 
     public function edit(Empresa $empresa, CorrelacaoTribMunTribNac $correlacaoTribMunTribNac){
+        $this->autorizar($empresa, $correlacaoTribMunTribNac);
         $atividades = $this->atividadeModel->atividadesByCTribMunList($empresa->id); 
     
         return view('empresas.correlacao-codtribmun-codtribnac.edit')->with([
@@ -49,9 +52,19 @@ class CodTribMunCodTribNacController extends Controller
     }
 
     public function update(Request $request, Empresa $empresa, CorrelacaoTribMunTribNac $correlacaoTribMunTribNac){
-        $dados = $request->all();
+        $this->autorizar($empresa, $correlacaoTribMunTribNac);
 
-        $atividade = $this->atividadeModel->where('codigo_atividade', $request->cTribMun)->first();
+        $dados = $request->except(['empresa_id']);
+
+        $atividade = $this->atividadeModel
+            ->where('empresa_id', $empresa->id)
+            ->where('codigo_atividade', $request->cTribMun)
+            ->first();
+
+        if (!$atividade) {
+            session()->flash('danger', 'Atividade municipal não encontrada para esta empresa.');
+            return back()->withInput();
+        }
         
         $dados['xTribMun'] = $atividade->descricao_atividade;
         
@@ -63,6 +76,7 @@ class CodTribMunCodTribNacController extends Controller
     }
 
     public function create(Empresa $empresa){
+        $this->autorizar($empresa);
         $atividades = $this->atividadeModel
             ->atividadesByCTribMunList($empresa->id); 
 
@@ -74,6 +88,8 @@ class CodTribMunCodTribNacController extends Controller
     }
 
     public function store(Request $request, Empresa $empresa){
+        $this->autorizar($empresa);
+
         /*$correlacaoTribMunTribNac = new CorrelacaoTribMunTribNac();
         $dados = $request->all();
 
@@ -112,6 +128,7 @@ class CodTribMunCodTribNacController extends Controller
                 $dados = $request->all();
 
                 $atividade = $this->atividadeModel
+                    ->where('empresa_id', $empresa->id)
                     ->where('codigo_atividade', $request->cTribMun)
                     ->first();
 
@@ -187,6 +204,19 @@ class CodTribMunCodTribNacController extends Controller
             session()->flash('danger', 'Não foi possível salvar o registro. Nenhuma alteração da transação foi mantida.');
             return back()
                 ->withInput();
+        }
+    }
+
+    /**
+     * Garante que o usuário logado acessa a empresa (dono ou compartilhamento autorizado)
+     * e, quando informado, que o registro pertence a ela. Evita acesso por troca de ID na URL.
+     */
+    private function autorizar(Empresa $empresa, $registro = null): void
+    {
+        abort_unless(Empresa::acessivelPor(Auth::id())->whereKey($empresa->id)->exists(), 403);
+
+        if ($registro !== null) {
+            abort_unless((int) $registro->empresa_id === (int) $empresa->id, 404);
         }
     }
 }

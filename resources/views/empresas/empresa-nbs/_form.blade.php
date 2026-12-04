@@ -3,6 +3,7 @@
     os mesmos de antes, lidos pelo NbsController.
 --}}
 @php
+    $rp = $rp ?? '';
     $modoEdicao = $empresaNbs->exists;
     $semPlaceholder = fn ($lista) => array_filter($lista ?? [], fn ($v, $k) => $k !== '' && $k !== null, ARRAY_FILTER_USE_BOTH);
     $opcoesCorrelacao = $semPlaceholder($tributacaoNacList ?? []);
@@ -32,7 +33,7 @@
                     @error('correlaca_trib_id')<span class="mt-1 block text-xs text-red-600">{{ $message }}</span>@enderror
                     @if (empty($opcoesCorrelacao))
                         <p class="mt-2 text-xs text-orange-600">
-                            Cadastre antes uma <a href="{{ route('codtrimun-codtribnac.create', $empresa) }}" class="font-semibold underline">correlação de códigos</a>.
+                            Cadastre antes uma <a href="{{ route($rp.'codtrimun-codtribnac.create', $empresa) }}" class="font-semibold underline">correlação de códigos</a>.
                         </p>
                     @endif
                 </div>
@@ -65,7 +66,7 @@
                 <span x-show="!enviando">{{ $modoEdicao ? 'Salvar alterações' : 'Cadastrar NBS' }}</span>
                 <span x-show="enviando" style="display: none;">Salvando...</span>
             </button>
-            <a href="{{ route('empresa-nbs.index', ['empresa' => $empresa]) }}"
+            <a href="{{ route($rp.'empresa-nbs.index', ['empresa' => $empresa]) }}"
                class="w-full mt-3 inline-flex items-center justify-center px-5 py-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
                 Cancelar
             </a>

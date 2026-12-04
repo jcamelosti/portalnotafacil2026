@@ -110,7 +110,16 @@ class NotaTomadasController extends Controller
                 'empresasList' => $empresasList
             ]);
         }else{
-            $empresaSelecionada = $this->empresaModel->find($request->get('empresa_id'));
+            // Só aceita empresa própria ou compartilhada com autorização (antes aceitava qualquer ID).
+            $empresaSelecionada = $this->empresaModel
+                ->acessivelPor($userId)
+                ->find($request->get('empresa_id'));
+
+            if (is_null($empresaSelecionada)) {
+                session()->flash('danger', 'Selecione uma empresa válida.');
+                return redirect()->route('servicos-tomados.selecionar-empresa');
+            }
+
             $license = $this->licenseModel
                 ->whereDate('validate', '>=', DB::raw('CURDATE()'))
                 ->where('empresa_id', $empresaSelecionada->id)->first();
@@ -132,7 +141,7 @@ class NotaTomadasController extends Controller
             }
 
             Session::put('empresa', $empresaSelecionada);
-            Session::put('empresa_selecionada', $request->get('empresa_id'));
+            Session::put('empresa_selecionada', $empresaSelecionada->id);
             return redirect()->route('servicos-tomados.index');
         }
     }
@@ -234,8 +243,18 @@ class NotaTomadasController extends Controller
 
     public function sincronizar(){
         $empresa = Empresa::where('id', session()->get('empresa_selecionada'))->first();
+
+        if (is_null($empresa)) {
+            return redirect()->route('servicos-tomados.selecionar-empresa');
+        }
+
         $certificadoCliente = Certificado::where('empresa_id', $empresa->id)
             ->first();
+
+        if (is_null($certificadoCliente)) {
+            session()->flash('danger', 'A empresa não possui certificado digital cadastrado. O certificado é necessário para consultar as notas no Ambiente Nacional.');
+            return redirect()->route('servicos-tomados.index');
+        }
 
         if(getenv("AMBIENTE_PRODUCAO") == 0){
             //desenvolvimento
@@ -282,7 +301,12 @@ class NotaTomadasController extends Controller
 
             return redirect()->route('servicos-tomados.index');
         } catch (\Exception $e) {
-            dd($e->getMessage(), $e);
+            Log::error('Erro ao iniciar a consulta de notas tomadas (DF-e).', [
+                'empresa_id' => $empresa->id,
+                'erro' => $e->getMessage(),
+            ]);
+            session()->flash('danger', 'Não foi possível iniciar a consulta das notas. Verifique o certificado digital e tente novamente.');
+            return redirect()->route('servicos-tomados.index');
         }
     }
 

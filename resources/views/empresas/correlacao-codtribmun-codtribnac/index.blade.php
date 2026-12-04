@@ -1,10 +1,15 @@
-<x-area-cliente-layout title="Correlação Cód. Trib. Municipal x Nacional">
+@php
+    // Compartilhada com o admin: admin.empresas.* inclui esta view com $rp = 'admin.' e o layout do admin.
+    $rp = $rp ?? '';
+    $layout = $layout ?? 'area-cliente-layout';
+@endphp
+<x-dynamic-component :component="$layout" title="Correlação Cód. Trib. Municipal x Nacional">
 <div class="w-full px-4 py-6 sm:px-6 lg:px-8 space-y-5">
 
     {{-- Cabeçalho --}}
     <div class="flex flex-wrap items-start justify-between">
         <div class="mb-3 mr-4">
-            <a href="{{ route('empresas.edit', $empresa->id) }}" class="inline-flex items-center text-sm text-gray-500 hover:text-gray-700">
+            <a href="{{ route($rp.'empresas.edit', $empresa->id) }}" class="inline-flex items-center text-sm text-gray-500 hover:text-gray-700">
                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
                 Voltar para a empresa
             </a>
@@ -16,12 +21,12 @@
             </p>
         </div>
         <div class="flex flex-wrap items-center">
-            <a href="{{ route('empresa-nbs.index', $empresa) }}"
+            <a href="{{ route($rp.'empresa-nbs.index', $empresa) }}"
                class="inline-flex items-center px-4 py-2 mb-2 mr-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>
                 Cadastro de NBS
             </a>
-            <a href="{{ route('codtrimun-codtribnac.create', $empresa) }}"
+            <a href="{{ route($rp.'codtrimun-codtribnac.create', $empresa) }}"
                class="inline-flex items-center px-4 py-2 mb-2 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-md hover:bg-blue-700">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                 Nova correlação
@@ -36,7 +41,7 @@
         <p>
             Cada atividade do município precisa de um código de tributação nacional (6 dígitos) e da alíquota de ISS para emitir a NFS-e Nacional.
             Ao cadastrar uma correlação, os NBS ligados ao código nacional são incluídos automaticamente no
-            <a href="{{ route('empresa-nbs.index', $empresa) }}" class="font-semibold underline">cadastro de NBS</a>.
+            <a href="{{ route($rp.'empresa-nbs.index', $empresa) }}" class="font-semibold underline">cadastro de NBS</a>.
         </p>
     </div>
 
@@ -65,7 +70,7 @@
                                 </td>
                                 <td class="px-5 py-3 text-right font-semibold text-gray-800">{{ number_format((float) $item->aliquota, 2, ',', '.') }}%</td>
                                 <td class="px-5 py-3 text-right">
-                                    <a href="{{ route('codtrimun-codtribnac.edit', ['empresa' => $empresa, 'correlacaoTribMunTribNac' => $item]) }}"
+                                    <a href="{{ route($rp.'codtrimun-codtribnac.edit', ['empresa' => $empresa, 'correlacaoTribMunTribNac' => $item]) }}"
                                        class="inline-flex items-center px-3 py-1 rounded-md border border-gray-300 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50">
                                         <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                                         Editar
@@ -88,7 +93,7 @@
                 </div>
                 <h3 class="text-base font-semibold text-gray-800">Nenhuma correlação cadastrada</h3>
                 <p class="mt-1 max-w-md text-sm text-gray-500">Cadastre a correlação de cada atividade municipal para a empresa emitir pela NFS-e Nacional.</p>
-                <a href="{{ route('codtrimun-codtribnac.create', $empresa) }}"
+                <a href="{{ route($rp.'codtrimun-codtribnac.create', $empresa) }}"
                    class="inline-flex items-center px-4 py-2 mt-5 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-md hover:bg-blue-700">
                     Nova correlação
                 </a>
@@ -96,4 +101,4 @@
         @endif
     </div>
 </div>
-</x-area-cliente-layout>
+</x-dynamic-component>

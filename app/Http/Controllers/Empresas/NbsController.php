@@ -8,6 +8,7 @@ use App\Models\Empresa;
 use App\Models\EmpresaNbs;
 use App\Models\Nbs;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class NbsController extends Controller
 {
@@ -23,6 +24,7 @@ class NbsController extends Controller
     }
 
     public function index(Request $request, Empresa $empresa){
+        $this->autorizar($empresa);
         $query = EmpresaNbs::porEmpresa($empresa->id)->with('correlacaoTrib');
 
         $empresasNbss = $query
@@ -36,6 +38,7 @@ class NbsController extends Controller
     }
 
     public function edit(Empresa $empresa, EmpresaNbs $empresaNbs){
+        $this->autorizar($empresa, $empresaNbs);
         $tributacaoNacList = $this->correlacaoTribMunTribNacModel->listCorrelacao($empresa->id);
         $nbsList = $this->nbsModel->getListaNbsPorCodigo();
 
@@ -48,9 +51,21 @@ class NbsController extends Controller
     }
 
     public function update(Request $request, Empresa $empresa, EmpresaNbs $empresaNbs){
+        $this->autorizar($empresa, $empresaNbs);
+
         $dados = $request->all();
+
+        if (!$this->correlacaoDaEmpresa($empresa, $dados['correlaca_trib_id'] ?? null)) {
+            session()->flash('danger', 'Correlação tributária inválida para esta empresa.');
+            return back()->withInput();
+        }
         
-        $nbs = $this->nbsModel->where('codigo', $dados['nbs_id'])->first();
+        $nbs = $this->nbsModel->where('codigo', $dados['nbs_id'] ?? null)->first();
+
+        if (!$nbs) {
+            session()->flash('danger', 'NBS não encontrado.');
+            return back()->withInput();
+        }
         
         $empresaNbs->correlaca_trib_id = $dados['correlaca_trib_id'];
         $empresaNbs->codigo = $nbs->codigo;
@@ -74,6 +89,7 @@ class NbsController extends Controller
     }
 
     public function create(Empresa $empresa){
+        $this->autorizar($empresa);
         $tributacaoNacList = $this->correlacaoTribMunTribNacModel->listCorrelacao($empresa->id);
         $nbsList = $this->nbsModel->getListaNbsPorCodigo();
 
@@ -86,7 +102,14 @@ class NbsController extends Controller
     }
 
     public function store(Request $request, Empresa $empresa){
+        $this->autorizar($empresa);
+
         $dados = $request->all();
+
+        if (!$this->correlacaoDaEmpresa($empresa, $dados['correlaca_trib_id'] ?? null)) {
+            session()->flash('danger', 'Correlação tributária inválida para esta empresa.');
+            return back()->withInput();
+        }
 
         $empresaNbsExiste = EmpresaNbs::where('empresa_id', $empresa->id)
             ->where('correlaca_trib_id', $dados['correlaca_trib_id'])
@@ -98,7 +121,12 @@ class NbsController extends Controller
             return redirect()->route('empresa-nbs.edit', [$empresa, $empresaNbsExiste]);
         }
 
-        $nbs = $this->nbsModel->where('codigo', $dados['nbs_id'])->first();
+        $nbs = $this->nbsModel->where('codigo', $dados['nbs_id'] ?? null)->first();
+
+        if (!$nbs) {
+            session()->flash('danger', 'NBS não encontrado.');
+            return back()->withInput();
+        }
 
         $empresaNbs = [
             'empresa_id' => $empresa->id,
@@ -111,5 +139,24 @@ class NbsController extends Controller
         session()->flash('success', 'Registro adicionado com sucesso!');
         
         return redirect()->route('empresa-nbs.edit', [$empresa, $ins]);
+    }
+
+    /**
+     * Garante que o usuário logado acessa a empresa (dono ou compartilhamento autorizado)
+     * e, quando informado, que o registro pertence a ela. Evita acesso por troca de ID na URL.
+     */
+    private function autorizar(Empresa $empresa, $registro = null): void
+    {
+        abort_unless(Empresa::acessivelPor(Auth::id())->whereKey($empresa->id)->exists(), 403);
+
+        if ($registro !== null) {
+            abort_unless((int) $registro->empresa_id === (int) $empresa->id, 404);
+        }
+    }
+
+    private function correlacaoDaEmpresa(Empresa $empresa, $correlacaoId): bool
+    {
+        return $correlacaoId !== null && $correlacaoId !== ''
+            && CorrelacaoTribMunTribNac::where('id', $correlacaoId)->where('empresa_id', $empresa->id)->exists();
     }
 }

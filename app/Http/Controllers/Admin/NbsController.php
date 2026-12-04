@@ -23,7 +23,7 @@ class NbsController extends Controller
     }
 
     public function index(Request $request, Empresa $empresa){
-        $query = EmpresaNbs::porEmpresa($empresa->id);
+        $query = EmpresaNbs::porEmpresa($empresa->id)->with('correlacaoTrib');
 
         $empresasNbss = $query
             ->paginate(15)

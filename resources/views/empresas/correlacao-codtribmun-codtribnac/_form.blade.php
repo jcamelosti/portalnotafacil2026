@@ -3,6 +3,7 @@
     Nomes dos campos inalterados: o controller grava $request->all().
 --}}
 @php
+    $rp = $rp ?? '';
     $modoEdicao = $correlacaoTribMunTribNac->exists;
     $opcoesAtividade = array_filter($atividades ?? [], fn ($v, $k) => $k !== '' && $k !== null, ARRAY_FILTER_USE_BOTH);
     $inp = 'block w-full mt-1 text-sm form-input focus:border-blue-400 focus:outline-none focus:shadow-outline-blue';
@@ -90,7 +91,7 @@
                 <span x-show="!enviando">{{ $modoEdicao ? 'Salvar alterações' : 'Cadastrar correlação' }}</span>
                 <span x-show="enviando" style="display: none;">Salvando...</span>
             </button>
-            <a href="{{ route('codtrimun-codtribnac.index', ['empresa' => $empresa]) }}"
+            <a href="{{ route($rp.'codtrimun-codtribnac.index', ['empresa' => $empresa]) }}"
                class="w-full mt-3 inline-flex items-center justify-center px-5 py-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
                 Cancelar
             </a>

@@ -408,9 +408,23 @@ class EmpresasController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $dados = $request->all();
+        // Somente os campos do formulário da área do cliente. Campos como user_id, plano_id,
+        // tokens FocusNFe e dados_cadastrais não podem ser alterados pelo cliente.
+        $dados = $request->only([
+            'razao_social', 'nome_fantasia', 'cpf_cnpj', 'inscricao_municipal',
+            'email', 'telefone1', 'telefone2',
+            'cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade_id',
+            'disparar_email_tomador', 'empresa_atividade_id',
+            'sigla_provedor', 'ambiente_emissao', 'op_simp_nac', 'regime', 'regime_esp_tributacao',
+            'tp_regime_esp_trib_mun', 'tp_reg_apuracao_sn', 'num_ultimo_dps', 'serie_dps',
+        ]);
         $userId = Auth::user()->id;
-        $empresa = $this->empresaModel->find($id);
+        $empresa = $this->empresaModel->acessivelPor($userId)->find($id);
+
+        if (is_null($empresa)) {
+            session()->flash('danger', 'Empresa não encontrada ou você não tem permissão para editá-la.');
+            return redirect()->route('empresas.index');
+        }
 
         /*if($dados['is_optante_simples_nac'] == 1){
             $dados['op_simp_nac'] = 3;
@@ -428,15 +442,6 @@ class EmpresasController extends Controller
             $dados['regime'] = 'regimeNormal';
             $dados['regime_tributario'] = 'normal';
         }*/
-
-        $empresaCompartilhada = $this->empresaCompartilhadaModel->where('empresa_id', $id)
-            ->where('autorizado', 'S')
-            ->where('solicitante_user_id', $userId)->first();
-        
-        if( (!is_null($empresa) && $empresa->user_id != $userId) && is_null($empresaCompartilhada)){
-            session()->flash('message', 'Você não pode editar essa Empresa.');
-            return redirect()->route('empresas.edit', $id);
-        }
 
         $empresa->update($dados);
 
@@ -535,7 +540,16 @@ class EmpresasController extends Controller
                 'empresasList' => $empresasList
             ]);
         }else{
-            $empresaSelecionada = $this->empresaModel->find($request->get('empresa_id'));
+            // Só aceita empresa própria ou compartilhada com autorização (antes aceitava qualquer ID).
+            $empresaSelecionada = $this->empresaModel
+                ->acessivelPor($userId)
+                ->find($request->get('empresa_id'));
+
+            if (is_null($empresaSelecionada)) {
+                session()->flash('danger', 'Selecione uma empresa válida.');
+                return redirect()->route('empresas.selecionar-empresa');
+            }
+
             $license = $this->licenseModel
                 ->whereDate('validate', '>=', DB::raw('CURDATE()'))
                 ->where('empresa_id', $empresaSelecionada->id)->first();
@@ -557,14 +571,25 @@ class EmpresasController extends Controller
             }
 
             Session::put('empresa', $empresaSelecionada);
-            Session::put('empresa_selecionada', $request->get('empresa_id'));
+            Session::put('empresa_selecionada', $empresaSelecionada->id);
             return redirect()->route('area-cliente');
         }
     }
 
     public function sincronizarDadosIss($empresaId){
+        $ehAdmin = Auth::user()->is_admin == 1;
+
+        // Admin sincroniza qualquer empresa; cliente, só as que acessa.
+        $empresa = $ehAdmin
+            ? $this->empresaModel->find($empresaId)
+            : $this->empresaModel->acessivelPor(Auth::id())->find($empresaId);
+
+        if (is_null($empresa)) {
+            session()->flash('danger', 'Empresa não encontrada.');
+            return redirect()->route($ehAdmin ? 'admin.empresas.index' : 'empresas.index');
+        }
+
         try{
-            $empresa = $this->empresaModel->find($empresaId);
             request()->session()->put('dados_empresa', $empresa);
 
             if(trim($empresa->inscricao_municipal) == '' || $empresa->inscricao_municipal == '00000'){
@@ -677,7 +702,11 @@ class EmpresasController extends Controller
             $empresa->save();
             
         }catch(\Exception $e){
-            dd($e->getMessage());
+            Log::error('Erro ao sincronizar dados cadastrais da empresa no provedor.', [
+                'empresa_id' => $empresa->id,
+                'erro' => $e->getMessage(),
+            ]);
+            session()->flash('danger', 'Não foi possível sincronizar os dados com a prefeitura. Tente novamente mais tarde.');
         }
 
         if(Auth::user()->is_admin == 1){
@@ -901,7 +930,10 @@ class EmpresasController extends Controller
             ];
             $spedyService->setConfigurations($empresa->spedy_id, $dados);
         } catch (\RuntimeException $e) {
-            dd($e->getMessage());
+            Log::error('Erro ao configurar empresa na Spedy.', [
+                'empresa_id' => $empresa->id,
+                'erro' => $e->getMessage(),
+            ]);
         }
     }
 

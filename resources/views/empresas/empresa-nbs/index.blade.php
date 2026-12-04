@@ -1,10 +1,15 @@
-<x-area-cliente-layout title="Cadastro de NBS">
+@php
+    // Compartilhada com o admin: admin.empresas.* inclui esta view com $rp = 'admin.' e o layout do admin.
+    $rp = $rp ?? '';
+    $layout = $layout ?? 'area-cliente-layout';
+@endphp
+<x-dynamic-component :component="$layout" title="Cadastro de NBS">
 <div class="w-full px-4 py-6 sm:px-6 lg:px-8 space-y-5">
 
     {{-- Cabeçalho --}}
     <div class="flex flex-wrap items-start justify-between">
         <div class="mb-3 mr-4">
-            <a href="{{ route('empresas.edit', $empresa->id) }}" class="inline-flex items-center text-sm text-gray-500 hover:text-gray-700">
+            <a href="{{ route($rp.'empresas.edit', $empresa->id) }}" class="inline-flex items-center text-sm text-gray-500 hover:text-gray-700">
                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
                 Voltar para a empresa
             </a>
@@ -16,12 +21,12 @@
             </p>
         </div>
         <div class="flex flex-wrap items-center">
-            <a href="{{ route('codtrimun-codtribnac.index', $empresa) }}"
+            <a href="{{ route($rp.'codtrimun-codtribnac.index', $empresa) }}"
                class="inline-flex items-center px-4 py-2 mb-2 mr-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
                 Correlação de códigos
             </a>
-            <a href="{{ route('empresa-nbs.create', $empresa) }}"
+            <a href="{{ route($rp.'empresa-nbs.create', $empresa) }}"
                class="inline-flex items-center px-4 py-2 mb-2 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-md hover:bg-blue-700">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                 Novo NBS
@@ -59,7 +64,7 @@
                                     @endif
                                 </td>
                                 <td class="px-5 py-3 text-right">
-                                    <a href="{{ route('empresa-nbs.edit', ['empresa' => $empresa, 'empresaNbs' => $item]) }}"
+                                    <a href="{{ route($rp.'empresa-nbs.edit', ['empresa' => $empresa, 'empresaNbs' => $item]) }}"
                                        class="inline-flex items-center px-3 py-1 rounded-md border border-gray-300 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50">
                                         <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                                         Editar
@@ -83,11 +88,11 @@
                 <h3 class="text-base font-semibold text-gray-800">Nenhum NBS cadastrado</h3>
                 <p class="mt-1 max-w-md text-sm text-gray-500">Os NBS são incluídos automaticamente ao cadastrar uma correlação de códigos. Você também pode adicioná-los manualmente.</p>
                 <div class="flex flex-wrap justify-center mt-5">
-                    <a href="{{ route('codtrimun-codtribnac.index', $empresa) }}"
+                    <a href="{{ route($rp.'codtrimun-codtribnac.index', $empresa) }}"
                        class="inline-flex items-center px-4 py-2 mb-2 mr-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
                         Ver correlações
                     </a>
-                    <a href="{{ route('empresa-nbs.create', $empresa) }}"
+                    <a href="{{ route($rp.'empresa-nbs.create', $empresa) }}"
                        class="inline-flex items-center px-4 py-2 mb-2 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-md hover:bg-blue-700">
                         Novo NBS
                     </a>
@@ -96,4 +101,4 @@
         @endif
     </div>
 </div>
-</x-area-cliente-layout>
+</x-dynamic-component>
