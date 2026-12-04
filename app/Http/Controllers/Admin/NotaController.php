@@ -30,23 +30,56 @@ class NotaController extends Controller
     {
         $empresasList = $this->empresaModel
             ->empresasList();
-     
-        $campos = request()->all();
 
-        $notas = $this->nfseModel
-            //->whereMonth('created_at', '=', date('m'))
-            ->where(function($query) use($campos) {
-                if(isset($campos['empresa_id']) && $campos['empresa_id'] != '0'){
-                    $query->where('empresa_id', $campos['empresa_id']);
-                }
+        $campos = request()->only(['empresa_id', 'situacao', 'data_inicial', 'data_final']);
+
+        // Datas só são usadas se vierem no formato do input date (Y-m-d).
+        $data = function ($valor) {
+            return is_string($valor) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $valor) ? $valor : null;
+        };
+        $dataInicial = $data($campos['data_inicial'] ?? null);
+        $dataFinal = $data($campos['data_final'] ?? null);
+
+        $base = $this->nfseModel
+            ->when(!empty($campos['empresa_id']) && $campos['empresa_id'] != '0', function ($q) use ($campos) {
+                $q->where('notas_emitidas.empresa_id', $campos['empresa_id']);
             })
+            ->when(($campos['situacao'] ?? '') === 'normal', function ($q) {
+                $q->where(function ($sub) {
+                    $sub->where('notas_emitidas.cancelada', 0)->orWhereNull('notas_emitidas.cancelada');
+                });
+            })
+            ->when(($campos['situacao'] ?? '') === 'cancelada', function ($q) {
+                $q->where('notas_emitidas.cancelada', 1);
+            })
+            ->when($dataInicial, function ($q) use ($dataInicial) {
+                $q->where('notas_emitidas.created_at', '>=', $dataInicial . ' 00:00:00');
+            })
+            ->when($dataFinal, function ($q) use ($dataFinal) {
+                $q->where('notas_emitidas.created_at', '<=', $dataFinal . ' 23:59:59');
+            });
+
+        // Indicadores do conjunto filtrado, em uma única consulta.
+        $resumo = (clone $base)->toBase()->selectRaw("
+                COUNT(*) as total,
+                COALESCE(SUM(CASE WHEN cancelada = 1 THEN 0 ELSE valor END), 0) as valor_normais,
+                COALESCE(SUM(cancelada = 1), 0) as canceladas,
+                COUNT(DISTINCT empresa_id) as empresas
+            ")->first();
+
+        // Sem as colunas longtext (nfse_xml, dados_emissao), que a listagem não usa.
+        $notas = $base
+            ->select('id', 'empresa_id', 'tomador_id', 'num_nfse', 'valor', 'cancelada', 'data_cancelamento', 'created_at')
+            ->with(['empresa:id,razao_social,nome_fantasia,cpf_cnpj', 'tomador:id,razao_social,cpf_cnpj'])
             ->orderBy('id', 'DESC')
-            ->paginate(20);
-            
+            ->paginate(20)
+            ->withQueryString();
+
         return view('admin.notas-emitidas.index', [
             'notas' => $notas,
             'empresasList' => $empresasList,
-            'pesquisa' => $campos
+            'pesquisa' => $campos,
+            'resumo' => $resumo,
         ]);
     }
 
