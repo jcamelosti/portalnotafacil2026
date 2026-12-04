@@ -8,6 +8,7 @@ use App\Models\Tomador;
 use App\Models\Uf;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class SiteController extends Controller
 {
@@ -85,6 +86,15 @@ class SiteController extends Controller
     {        
         $municipios = Municipio::query()
             ->where('uf_id', $uf_id)
+            // ?com_endpoint=1: só municípios com endpoint de emissão (cadastro de empresa).
+            ->when($request->boolean('com_endpoint'), function ($query) {
+                $query->whereExists(function ($sub) {
+                    $sub->select(DB::raw(1))
+                        ->from('endpoints')
+                        ->whereColumn('endpoints.codigo_municipio', 'municipios_ibge.codigo');
+                });
+            })
+            ->orderBy('municipio')
             ->get([
                 'codigo',
                 'municipio',

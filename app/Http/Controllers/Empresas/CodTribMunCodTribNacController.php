@@ -175,10 +175,8 @@ class CodTribMunCodTribNacController extends Controller
 
             session()->flash('success', 'Registro adicionado com sucesso!');
 
-            return redirect()->route(
-                'admin.codtrimun-codtribnac.index',
-                [$empresa, $ins]
-            );
+            // Rota da área do cliente (antes apontava para a do admin, inacessível ao cliente).
+            return redirect()->route('codtrimun-codtribnac.index', $empresa);
 
         } catch (\Throwable $e) {
             Log::error('Erro ao cadastrar correlação tributária.', [

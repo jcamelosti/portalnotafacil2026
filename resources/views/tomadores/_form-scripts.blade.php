@@ -1,6 +1,7 @@
 {{--
-    Scripts do formulário de tomador nacional. jQuery e select2 já vêm do layout (area-empresa):
+    Scripts dos formulários de endereço (tomador nacional e empresa). jQuery e select2 já vêm do layout:
     não recarregar aqui (recarregar o jQuery apaga plugins já registrados).
+    Parâmetros: $ufSiglas (sigla => id da UF); $cidadesComEndpoint (true = só municípios com endpoint de emissão).
 --}}
 <link href="https://cdn.jsdelivr.net/npm/tom-select/dist/css/tom-select.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
@@ -13,6 +14,7 @@
     (function () {
         var baseUrl = @json(url('/'));
         var ufPorSigla = @json($ufSiglas ?? []);
+        var filtroCidades = @json(!empty($cidadesComEndpoint)) ? '?com_endpoint=1' : '';
 
         // ---------- Máscaras ----------
         function mascaraDinamica(campo, mascaras, limite) {
@@ -44,7 +46,7 @@
             if (!ufId) return Promise.resolve();
 
             tsCidade.disable();
-            return fetch(baseUrl + '/consultar/cidades/' + encodeURIComponent(ufId) + '/json', { headers: { 'Accept': 'application/json' } })
+            return fetch(baseUrl + '/consultar/cidades/' + encodeURIComponent(ufId) + '/json' + filtroCidades, { headers: { 'Accept': 'application/json' } })
                 .then(function (r) { return r.json(); })
                 .then(function (lista) {
                     tsCidade.addOptions(lista.map(function (c) { return { value: String(c.codigo), text: c.municipio }; }));
@@ -86,7 +88,17 @@
                     preencher('district', d.bairro);
 
                     var ufId = ufPorSigla[d.uf] ? String(ufPorSigla[d.uf]) : null;
-                    var selecionarCidade = function () { if (d.ibge) tsCidade.setValue(String(d.ibge)); };
+                    var selecionarCidade = function () {
+                        if (!d.ibge) return;
+                        if (tsCidade.options[String(d.ibge)]) {
+                            tsCidade.setValue(String(d.ibge));
+                        } else {
+                            setStatus('Endereço encontrado, mas ' + d.localidade + '/' + d.uf + ' não está disponível para emissão. Selecione o município.', 'text-orange-600');
+                        }
+                    };
+
+                    // Antes de selecionar a cidade: selecionarCidade() pode trocar a mensagem por um aviso.
+                    setStatus('Endereço encontrado: ' + d.localidade + '/' + d.uf, 'text-green-600');
 
                     if (ufId && String(tsUf.getValue()) !== ufId) {
                         tsUf.setValue(ufId, true); // silencioso: carrega as cidades aqui para depois selecionar
@@ -95,7 +107,6 @@
                         selecionarCidade();
                     }
 
-                    setStatus('Endereço encontrado: ' + d.localidade + '/' + d.uf, 'text-green-600');
                     var numero = document.getElementById('number');
                     if (numero && !numero.value) numero.focus();
                 })

@@ -84,9 +84,19 @@ class EmpresasController extends Controller
         $campos = $request->all();
 
         $empresas = $this->empresaModel
+            ->select('empresas.*')
+            ->with('cidade')
+            // Última validade de licença (Y-m-d) numa única consulta. Alias diferente de
+            // validate_licenca: esse nome tem accessor no model, que consulta por linha e só retorna licença válida.
+            ->selectSub(function ($sub) {
+                $sub->from('licenses')
+                    ->selectRaw('MAX(validate)')
+                    ->whereColumn('licenses.empresa_id', 'empresas.id');
+            }, 'validade_licenca')
             ->orderBy('id', 'desc')
             ->where(function($query) use($campos) {
-                if(isset($campos['empresa_id']) && $campos['empresa_id'] != '0'){
+                // empty(): a opção "Selecione a Empresa" envia '' e não deve filtrar.
+                if(!empty($campos['empresa_id'])){
                     $query->where('id', $campos['empresa_id']);
                 }
             })
@@ -108,11 +118,31 @@ class EmpresasController extends Controller
                         ->where('empresas_compartilhadas.autorizado', 'S');
                 });
             })
-            ->paginate();
-        
+            ->paginate()
+            ->withQueryString();
+
+        // Indicadores sobre todas as empresas acessíveis ao usuário (sem o filtro da pesquisa).
+        $resumo = $this->empresaModel
+            ->where(function($q) use ($userId) {
+                $q->where('user_id', $userId)
+                ->orWhereExists(function($sub) use ($userId) {
+                    $sub->select(DB::raw(1))
+                        ->from('empresas_compartilhadas')
+                        ->whereColumn('empresas_compartilhadas.empresa_id', 'empresas.id')
+                        ->where('empresas_compartilhadas.solicitante_user_id', $userId)
+                        ->where('empresas_compartilhadas.autorizado', 'S');
+                });
+            })
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('COALESCE(SUM(user_id <> ?), 0) as compartilhadas', [$userId])
+            ->selectRaw('COALESCE(SUM(EXISTS(SELECT 1 FROM licenses WHERE licenses.empresa_id = empresas.id AND licenses.validate >= CURDATE())), 0) as licencas_ativas')
+            ->first();
+
         return view('empresas.index')->with([
             'empresas' => $empresas,
             'empresasList' => $empresasList,
+            'resumo' => $resumo,
+            'pesquisa' => ['empresa_id' => $campos['empresa_id'] ?? null],
             'user_id' => $userId
         ]);
     }
@@ -127,9 +157,6 @@ class EmpresasController extends Controller
         $referer = request()->headers->get('referer');
        
         $estados = $this->estadoModel->getListaEstados();
-        $cidades = $this->municipioModel->municipiosComEndPoint();
-        $uf_id = 9;
-        $cidades = $this->municipioModel->municipiosComEndPoint($uf_id);
         $atividades = [];
         $estado = null;
         $empresa = new Empresa();
@@ -149,7 +176,7 @@ class EmpresasController extends Controller
                     ->where('municipios_ibge.municipio', $dadosEmpresa['municipio'])
                     ->where('ufs.sigla', $dadosEmpresa['uf'])
                     ->first();
-                $dadosEmpresa['cidade_id'] = $cidade->codigo;
+                $dadosEmpresa['cidade_id'] = optional($cidade)->codigo;
                 $dadosEmpresa['ambiente_emissao'] = 'PRODUCAO';
                 $empresa->fill($dadosEmpresa);
                 $estado = $this->estadoModel->where('sigla', $dadosEmpresa['uf'])->first();
@@ -162,12 +189,16 @@ class EmpresasController extends Controller
         $ambientes_emissao = Empresa::getAmbienteEmissao();
         $regimes = $this->empresaModel->getRegimes();
 
+        // Cidades da UF da empresa (consulta por CNPJ) ou de GO (9), padrão anterior.
+        $uf_id = !empty($estado) ? $estado->id : 9;
+        $cidades = $this->municipioModel->municipiosComEndPoint($uf_id);
 
         return view('empresas.criar')->with([
             'empresa' => $empresa,
-            'uf_id' => !empty($estado) ? $estado->id : 9,
+            'uf_id' => $uf_id,
             'estados' => $estados,
             'cidades' => $cidades,
+            'ufSiglas' => $this->estadoModel->pluck('id', 'sigla'),
             'atividades' => $atividades,
             'reg_esp_trib' => $regimeEspecialTributacaoList,
             'estado' => $estado,
@@ -364,6 +395,7 @@ class EmpresasController extends Controller
             'reg_esp_trib' => $regimeEspecialTributacaoList,
             'regimes' => $regimes,
             'pendenciasParametrizacao' => $empresa->pendenciasParametrizacao(),
+            'ufSiglas' => $this->estadoModel->pluck('id', 'sigla'),
         ]);
     }
 

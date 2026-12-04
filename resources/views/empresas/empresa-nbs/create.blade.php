@@ -1,30 +1,20 @@
-<x-area-cliente-layout title="Inserção de Correlação de Cód. Tributação Municipal x Cód. Tributação Nacional">
-    <x-slot name="header">
-        <h2 class="text-xl font-semibold leading-tight text-gray-800">
-            {{ __('Inserção de Correlação de Cód. Tributação Municipal x Cód. Tributação Nacional') }}
-        </h2>
-    </x-slot>
+<x-area-cliente-layout title="Novo NBS">
+<div class="w-full px-4 py-6 sm:px-6 lg:px-8 space-y-5">
 
-    <div class="py-10 mx-auto max-w-7xl sm:px-6 lg:px-8">
-        <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg py-1">
-            <h1 class="px-4 py-3">
-                Inserção de Correlação de Cód. Tributação Municipal x Cód. Tributação Nacional
-                <p class="mt-1 max-w-2xl text-sm text-gray-500">
-                    Gerenciamento de Correlação de Cód. Tributação Municipal x Cód. Tributação Nacional
-                </p>
-            </h1>
-        </div>
-
-        <div class="container grid mx-auto py-10 max-w-10xl">
-           {!! Form::open([
-                'route' => [
-                    'empresa-nbs.store',
-                    'empresa' => $empresa->id
-                ],
-                'method' => 'POST'
-            ]) !!}
-                @include('empresas.empresa-nbs._form')
-            {!! Form::close() !!}
-        </div>
+    <div>
+        <a href="{{ route('empresa-nbs.index', $empresa) }}" class="inline-flex items-center text-sm text-gray-500 hover:text-gray-700">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            Voltar para o cadastro de NBS
+        </a>
+        <h1 class="mt-2 text-2xl font-bold text-gray-800">Novo NBS</h1>
+        <p class="mt-1 text-sm text-gray-500">
+            Vincular NBS a um código de tributação nacional de
+            <span class="font-semibold text-gray-700">{{ $empresa->razao_social ?: $empresa->nome_fantasia }}</span>
+        </p>
     </div>
+
+    {!! Form::open(['route' => ['empresa-nbs.store', 'empresa' => $empresa->id], 'method' => 'POST', 'class' => 'w-full']) !!}
+        @include('empresas.empresa-nbs._form')
+    {!! Form::close() !!}
+</div>
 </x-area-cliente-layout>
