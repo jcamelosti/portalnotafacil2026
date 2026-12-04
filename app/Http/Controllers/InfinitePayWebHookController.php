@@ -41,18 +41,15 @@ class InfinitePayWebHookController extends Controller
             return [];
         }
         
-        $notificacao = [
-                'metodo_origem' => 'InfinitePayWebHookController::index',
-                'transacao_id' => null,
-                'conteudo_notificacao' => json_encode($dados,JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
-        ];
-
-        $notificacao['transacao_id'] = $transaction_id;
-        $this->notGwPagModel->create($notificacao);
-        
-        $notificaoExiste = $this->notGwPagModel->where('transacao_id', $transaction_id)
-            ->orderBy('id', 'DESC')
-            ->first();
+        // A coluna notificacao_gateway_pagamentos.transacao_id é varchar(30) e o
+        // transaction_nsu da InfinitePay é um UUID (36 chars). Usa-se o order_nsu
+        // (num_doc da fatura) como chave da notificação; o UUID completo fica
+        // preservado em conteudo_notificacao e em faturas.transacao_id (text).
+        $notificacao = $this->notGwPagModel->create([
+            'metodo_origem' => 'InfinitePayWebHookController::index',
+            'transacao_id' => mb_substr((string) $num_doc, 0, 30),
+            'conteudo_notificacao' => json_encode($dados, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+        ]);
 
         $fatura = $this->faturaModel->with(['empresa'])
             ->where('fatura_status_id', 1)
@@ -61,12 +58,20 @@ class InfinitePayWebHookController extends Controller
 
         if (!is_null($fatura)) {
             $faturaQtdItens = $fatura->items()->count();
-            
+
             if ($faturaQtdItens == 1) {
                 $l = License::where('empresa_id', $fatura->empresa_id)
                     //->whereDate('validate', '>=', DB::raw('CURDATE()'))
                     ->orderBy('id', 'DESC')
                     ->first();
+
+                if (is_null($l)) {
+                    Log::warning('InfinitePay webhook: licença não encontrada', [
+                        'fatura_id' => $fatura->id,
+                        'empresa_id' => $fatura->empresa_id,
+                    ]);
+                    return [];
+                }
 
                 $variacaoPlano = $fatura->items()->first()->variacaoPlano()->first();
 
@@ -91,8 +96,8 @@ class InfinitePayWebHookController extends Controller
                 $fatura->transacao_id = $transaction_id;
                 $fatura->save();
 
-                $notificaoExiste->processado = 'S';
-                $notificaoExiste->save();
+                $notificacao->processado = 'S';
+                $notificacao->save();
             }else{
                 //inserir crédito somente
                 $credito = $this->creditoModel
@@ -113,6 +118,12 @@ class InfinitePayWebHookController extends Controller
                 $fatura->transacao_id = $transaction_id;
                 $fatura->save();
             }
+            Utilitarios::sendMessage('InfinitePay webhook: fatura paga');
+        }else{
+            Log::warning('InfinitePay webhook: fatura já foi paga/fatura não encontrada', [
+                'num_doc' => $num_doc,
+                'transaction_id' => $transaction_id,
+            ]);
         }
     }
 }
