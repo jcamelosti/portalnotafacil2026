@@ -34,6 +34,10 @@
             ['route' => 'admin.certificados.index', 'active' => 'admin.certificados.index', 'label' => 'Certificados Digitais',
              'icon' => '<path d="M7 3h7l5 5v6"/><path d="M14 3v5h5"/><path d="M7 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><circle cx="17" cy="17" r="4"/><path d="M17 15.5V17l1 1"/>'],
         ],
+        'Sistema' => [
+            ['route' => 'admin.migracoes.index', 'active' => 'admin.migracoes.index', 'label' => 'Migrações do Banco',
+             'icon' => '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'],
+        ],
     ];
 @endphp
 

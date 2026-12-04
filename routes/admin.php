@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\EmpresaCnaeController;
 use App\Http\Controllers\Admin\EmpresasController;
 use App\Http\Controllers\Admin\FaturaController;
 use App\Http\Controllers\Admin\LicencaController;
+use App\Http\Controllers\Admin\MigracaoController;
 use App\Http\Controllers\Admin\NbsController;
 use App\Http\Controllers\Admin\NotaController;
 use App\Http\Controllers\Admin\ProtocoloController;
@@ -117,6 +118,10 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca']],
 
         //atualizarRegimeEspecial
         Route::get('atualiza/dados/empresas/{id}', [EmpresasController::class, 'atualizarRegimeEspecial'])->name('empresas.dados-receita');
+
+        // Migrações do banco (substitui a antiga rota pública /executar-migrate)
+        Route::get('migracoes', [MigracaoController::class, 'index'])->name('migracoes.index');
+        Route::post('migracoes/executar', [MigracaoController::class, 'executar'])->name('migracoes.executar');
 
         Route::get("erros", [NotaController::class, 'errosUsuarios'])->name('erros-sistema');
         Route::get("validacoes", [NotaController::class, 'validacoes'])->name('validacoes-xml-sistema');
