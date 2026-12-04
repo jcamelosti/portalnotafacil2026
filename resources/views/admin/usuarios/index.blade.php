@@ -111,6 +111,12 @@
                             <span class="rounded rounded-lg bg-red-500 text-white text-xs px-2 uppercase font-bold">E-mail não verificado</span>
                         @endif
 
+                        @if(!empty($item->whatsapp))
+                            <span class="rounded rounded-lg bg-green-500 text-white text-xs px-2 uppercase font-bold">Whatsapp: {{ $item->whatsapp }}</span>
+                        @else
+                            <span class="rounded rounded-lg bg-orange-500 text-white text-xs px-2 uppercase font-bold">WhatsApp não cadastrado</span>
+                        @endif
+
                         <span class="rounded rounded-lg bg-blue-500 text-white text-xs px-2 uppercase font-bold">
                             {{ $item->empresas_count }} empresa(s)
                             @if($item->empresas_compartilhadas_count)
