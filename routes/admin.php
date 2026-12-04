@@ -107,6 +107,7 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca']],
             ->only(['index', 'edit', 'update'])
             ->parameters(['licencas' => 'empresa']);
         Route::get('certificados', [CertificadoController::class, 'index'])->name('certificados.index');
+        Route::patch('faturas/{fatura}/status', [FaturaController::class, 'alterarStatus'])->name('faturas.alterar-status');
         Route::resource('faturas', FaturaController::class);
         Route::resource('notas', NotaController::class);
         Route::get('notas/consultar-url/{nota}', [NotaController::class, 'obterUrlNfse'])->name('notas.consultar-url');     

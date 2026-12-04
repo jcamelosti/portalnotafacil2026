@@ -51,6 +51,10 @@ class Fatura extends Model
     public function servico(){
         return $this->belongsTo(Servico::class, 'id', 'fatura_id');
     }
+
+    public function historicoStatus(){
+        return $this->hasMany(FaturaStatusHistorico::class)->orderByDesc('id');
+    }
     
     public function getNumDoc(){
         $numdoc = time() + rand();
