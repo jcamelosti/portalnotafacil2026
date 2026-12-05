@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\LicencaController;
 use App\Http\Controllers\Admin\MigracaoController;
 use App\Http\Controllers\Admin\NbsController;
 use App\Http\Controllers\Admin\NotaController;
+use App\Http\Controllers\Admin\PlanoController;
+use App\Http\Controllers\Admin\PlanoVariacaoController;
 use App\Http\Controllers\Admin\ProtocoloController;
 use App\Http\Controllers\Admin\UsuariosController;
 use Illuminate\Support\Facades\Route;
@@ -97,6 +99,11 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca']],
         Route::resource('usuarios', UsuariosController::class);
         Route::resource('empresa-cnaes', EmpresaCnaeController::class);
         Route::resource('empresa-atividades', EmpresaAtividadeController::class);
+        // Planos e suas variações (período/valor); a listagem de variações fica na edição do plano
+        Route::resource('planos', PlanoController::class)->except(['show']);
+        Route::resource('planos.variacoes', PlanoVariacaoController::class)
+            ->except(['index', 'show'])
+            ->parameters(['variacoes' => 'variacao']);
         // Rotas específicas de licenças ANTES do resource, para não serem capturadas por licencas/{empresa}
         Route::group(['prefix' => 'licencas', 'as'=>'licencas.'], function () {
             Route::get('/licenca/{id}', [LicencaController::class, 'licenca'])->name('licenca');

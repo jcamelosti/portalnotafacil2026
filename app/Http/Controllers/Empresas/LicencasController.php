@@ -81,6 +81,12 @@ class LicencasController extends Controller
             ->orderBy('fator_vigencia', 'ASC')
             ->get();
 
+        // Sem variação visível não há o que oferecer (e $variacaoPlanos[0] abaixo quebraria)
+        if ($variacaoPlanos->isEmpty()) {
+            session()->flash('danger', 'Não há opções de renovação disponíveis para o plano desta empresa no momento. Entre em contato com o suporte.');
+            return redirect()->route('empresas.index');
+        }
+
         //calculo do desconto
         $desconto = Auth::user()->percentual_desconto ?? 0;
         //$desconto = 0;

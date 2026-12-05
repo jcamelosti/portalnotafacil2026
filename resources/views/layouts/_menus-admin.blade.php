@@ -18,6 +18,9 @@
             ['route' => 'admin.empresas.por-estado', 'active' => 'admin.empresas.por-estado', 'label' => 'Empresas por Estado',
              'title' => 'Relação Empresas por Estado',
              'icon' => '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>'],
+            ['route' => 'admin.planos.index', 'active' => 'admin.planos.*', 'label' => 'Planos',
+             'title' => 'Planos e variações (períodos e valores)',
+             'icon' => '<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>'],
         ],
         'Financeiro' => [
             ['route' => 'admin.faturas.index', 'active' => 'admin.faturas.index', 'label' => 'Faturas',

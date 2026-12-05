@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PlanoVariacao extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'plano_variacoes';
     protected $fillable = [
@@ -15,6 +16,15 @@ class PlanoVariacao extends Model
         'descricao',
         'valor',
         'fator_vigencia',
+        'exibir_site',
+    ];
+
+    /** Vigências padrão (dias) oferecidas no cadastro; outros valores são aceitos como personalizados. */
+    public const VIGENCIAS_PADRAO = [
+        30 => 'Mensal',
+        90 => 'Trimestral',
+        180 => 'Semestral',
+        365 => 'Anual',
     ];
 
     public function getValorPlanoFmtAttribute($value)
@@ -53,5 +63,10 @@ class PlanoVariacao extends Model
 
     public function plano(){
         return $this->belongsTo(Plano::class);
+    }
+
+    public function faturaItens()
+    {
+        return $this->hasMany(FaturaItem::class, 'variacao_plano_id');
     }
 }
