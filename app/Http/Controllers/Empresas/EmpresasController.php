@@ -734,6 +734,7 @@ class EmpresasController extends Controller
         $userId = Auth::user()->id;
         
         $solicitacoes = $this->empresaCompartilhadaModel
+            ->with(['empresa', 'responsavel'])
             ->where('solicitante_user_id', $userId)
             //->where('autorizado', 'N')
             ->orderBy('created_at', 'desc')->paginate();
@@ -769,7 +770,7 @@ class EmpresasController extends Controller
                     'proprietario_user_id' => $empresaSolicitada->user_id,
                 ]);
 
-                session()->flash('sucess', 'Solicitação realizada com sucesso. Aguarde o usuário responsável pela empresa efetuar a liberação.');    
+                session()->flash('success', 'Solicitação realizada com sucesso. Aguarde o usuário responsável pela empresa efetuar a liberação.');    
             }else{
                 session()->flash('info', 'Você já solicitou acesso a esta empresa, verifique os status da liberação com o Usuário Responsável.');    
             }
@@ -784,6 +785,7 @@ class EmpresasController extends Controller
         $userId = Auth::user()->id;
         
         $solicitacoes = $this->empresaCompartilhadaModel
+            ->with(['empresa', 'solicitante'])
             ->where('proprietario_user_id', $userId)
             //->where('autorizado', 'N')
             ->orderBy('created_at', 'desc')->paginate();
