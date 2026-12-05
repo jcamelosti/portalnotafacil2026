@@ -536,8 +536,22 @@ class EmpresasController extends Controller
             }
 
             
+            // Lista para a tela: empresas acessíveis com a última validade de licença
+            // (mesma regra do POST: licença válida = validate >= hoje).
+            $empresas = $this->empresaModel
+                ->acessivelPor($userId)
+                ->select('empresas.id', 'empresas.user_id', 'empresas.razao_social', 'empresas.nome_fantasia', 'empresas.cpf_cnpj')
+                ->selectSub(function ($sub) {
+                    $sub->from('licenses')
+                        ->selectRaw('MAX(validate)')
+                        ->whereColumn('licenses.empresa_id', 'empresas.id');
+                }, 'validade_licenca')
+                ->orderBy('razao_social')
+                ->get();
+
             return view('empresas.selecionar_empresa',[
-                'empresasList' => $empresasList
+                'empresasList' => $empresasList,
+                'empresas' => $empresas,
             ]);
         }else{
             // Só aceita empresa própria ou compartilhada com autorização (antes aceitava qualquer ID).
