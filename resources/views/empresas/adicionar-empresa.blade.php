@@ -1,54 +1,62 @@
-<x-area-cliente-layout title="Empresa">
-    <x-slot name="header">
-        <h2 class="text-xl font-semibold leading-tight text-gray-800">
-            {{ __('Empresa') }}
-        </h2>
-    </x-slot>
+<x-area-cliente-layout title="Adicionar empresa">
+{{--
+    1º passo do cadastro de empresa (EmpresasController@buscarDadosEmpresa).
+    POST consulta o CPF/CNPJ na Receita (Utilitarios::consultarEmpresaCNPJ) e segue para empresas.create
+    já preenchido; se a consulta falhar, segue para o preenchimento manual com aviso.
+    Também é o destino do onboarding (usuário sem empresa), que só libera esta tela e o cadastro.
+--}}
+@php $semEmpresa = auth()->user()->semEmpresaVinculada(); @endphp
+<div class="w-full px-4 py-6 sm:px-6 lg:px-8 space-y-5">
 
-    <div class="py-10 mx-auto max-w-7xl sm:px-6 lg:px-8">
-        @include('components.mensagens')
-        
-        <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg py-1">
-            <h1 class="px-4 py-3">
-                Empresa
-                <p class="mt-1 max-w-2xl text-sm text-gray-500">
-                    Adicionar
-                </p>
-            </h1>
+    {{-- Cabeçalho --}}
+    <div>
+        @unless ($semEmpresa)
+            <a href="{{ route('empresas.index') }}" class="inline-flex items-center text-sm text-gray-500 hover:text-blue-700">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                Voltar para minhas empresas
+            </a>
+        @endunless
+        <h1 class="{{ $semEmpresa ? '' : 'mt-2 ' }}text-2xl font-bold text-gray-800">Adicionar empresa</h1>
+        <p class="mt-1 text-sm text-gray-500">Informe o CPF ou CNPJ para buscarmos os dados cadastrais na Receita Federal.</p>
+    </div>
 
-            <div class="px-4 py-3 mb-8 bg-white ">
-                {!! Form::open(['route'=>'empresas.adicionar', 'method'=>'POST']) !!}
-                <label class="block text-sm">
-                    <span class="text-gray-700 ">Informe o CNPJ da Empresa a ser Cadastrada:</span>
-                    {!! Form::text('cpf_cnpj', '', ['id' => 'cpf_cnpj','class'=>'block w-full mt-1 text-sm    form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
-                    @if ($errors->has('tomador_id'))
-                        <span class="text-xs text-red-600 ">
-                            <strong>{{ $errors->first('cpf_cnpj') }}</strong>
-                        </span>
-                    @endif
+    @include('components.mensagens')
+
+    <div class="max-w-2xl bg-white rounded-lg shadow-xs">
+        {!! Form::open(['route' => 'empresas.adicionar', 'method' => 'POST', 'x-data' => '{ enviando: false }', 'x-on:submit' => 'enviando = true']) !!}
+            <div class="px-5 py-5">
+                <label class="block text-sm" for="cpf_cnpj">
+                    <span class="font-medium text-gray-700">CPF ou CNPJ da empresa</span>
                 </label>
-                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                    <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
-                        <button type="submit" type="button"
-                                class="inline-flex justify-center w-full rounded-md border border-transparent px-4 py-2 bg-green-600 text-base leading-6 font-medium text-white shadow-sm hover:bg-green-500 focus:outline-none focus:border-green-700 focus:shadow-outline-green transition ease-in-out duration-150 sm:text-sm sm:leading-5">
-                        Pesquisar
-                      </button>
-                    </span>
+                {!! Form::text('cpf_cnpj', '', [
+                    'id' => 'cpf_cnpj',
+                    'class' => 'block w-full mt-1 text-sm form-input focus:border-blue-400 focus:outline-none focus:shadow-outline-blue',
+                    'placeholder' => 'Digite o CPF ou CNPJ',
+                    'autocomplete' => 'off',
+                    'autofocus',
+                ]) !!}
+                @if ($errors->has('cpf_cnpj'))
+                    <span class="block mt-1 text-xs text-red-600">{{ $errors->first('cpf_cnpj') }}</span>
+                @endif
+
+                <div class="flex items-center justify-end mt-5">
+                    <button type="submit" :disabled="enviando"
+                            class="inline-flex items-center px-4 py-2 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-md hover:bg-blue-700">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <span x-show="!enviando">Buscar dados</span>
+                        <span x-show="enviando" style="display: none;">Consultando...</span>
+                    </button>
                 </div>
-                {!! Form::close() !!}
             </div>
-        </div>
 
-        <div class="container-list">
-            
-        </div>
+            <div class="px-5 py-4 bg-gray-50 border-t border-gray-100 rounded-b-lg text-xs text-gray-600">
+                Na próxima etapa você confere e completa o cadastro antes de salvar.
+                Se a consulta à Receita não estiver disponível, os dados poderão ser preenchidos manualmente.
+            </div>
+        {!! Form::close() !!}
     </div>
+</div>
 
-    <div class="py-10 mx-auto max-w-7xl sm:px-6 lg:px-8">
-        
-    </div>
-
-    
 @section('jquery')
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"
         integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
@@ -94,7 +102,5 @@
         }
     }
 </script>
-
 @endsection
-
 </x-area-cliente-layout>
