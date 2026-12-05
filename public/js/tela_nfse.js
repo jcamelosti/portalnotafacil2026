@@ -145,6 +145,10 @@ $(document).ready(function () {
     desabilitarCampo($ddlSituacaoTributaria);
     desabilitarCampo($ddlClassificacaoTributaria);
 
+    
+    $('#grupoImovel').hide();
+    $('#grupoImovelEnteGov').hide();
+
     resetarTributacaoFederal();
 
     $txtDescServicos.on('input', function () {
@@ -1135,6 +1139,7 @@ $(document).ready(function () {
 
             // Exemplo:
             $('#grupoImovel').show();
+            $('#grupoImovelEnteGov').show();
             [
                 $txtinscImobFisc,
                 $txtEnderecoImovel,
@@ -1151,6 +1156,7 @@ $(document).ready(function () {
 
             // Exemplo:
             $('#grupoImovel').hide();
+            $('#grupoImovelEnteGov').hide();
             [
                 $txtinscImobFisc,
                 $txtEnderecoImovel,

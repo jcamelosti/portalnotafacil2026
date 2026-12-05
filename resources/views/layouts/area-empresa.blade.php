@@ -41,7 +41,6 @@
         <div class="flex flex-col flex-1 w-full">
             @include('layouts.navigation-dropdown')
             <main class="h-full">
-                <x-empresa-selecionada />
                 {{ $slot }}
             </main>
         </div>
