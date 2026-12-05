@@ -2,8 +2,8 @@
 
 <div class="flex flex-wrap" id="tabs-id">
     <div class="w-full h-full">
-        <div class="relative flex flex-col min-w-0 break-words bg-white w-full mb-6 shadow-lg rounded">
-            <div class="px-4 py-5 flex-auto">
+        <div class="relative flex flex-col min-w-0 break-words bg-white w-full mb-6 shadow-xs rounded-lg">
+            <div class="px-5 py-5 flex-auto">
                 <div class="tab-content tab-space">
                     <div class="block" id="tab-profile">
                         <input type="hidden" value="{{$tomador->id}}" name="tomador_id"/>
@@ -13,18 +13,19 @@
                                 Competência
                             </label>
 
-                            <input 
+                            <input
                                 id="data" type="date" value="{{ $data_competencia }}" name="data_competencia"
-                                class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                class="block w-full text-sm form-input focus:border-blue-400 focus:outline-none focus:shadow-outline-blue" style="max-width: 16rem;"
                                 placeholder="dd/mm/aaaa"
                             >
                         </div>
 
-                        <h4 class="mb-4 mt-4 text-base font-semibold text-white bg-gray-500 py-4 px-0 rounded-md">
-                            Tomador do Serviço: {{ $tomador->razao_social}} - {{ $tomador->cpf_cnpj}}
+                        <h4 class="mt-6 mb-4 px-4 py-3 rounded-lg bg-blue-50 border-l-4 border-blue-500 text-sm text-blue-900">
+                            <span class="block text-xs font-semibold uppercase tracking-wide text-blue-700">Tomador do serviço</span>
+                            <span class="block mt-1 font-semibold">{{ $tomador->razao_social}} - {{ $tomador->cpf_cnpj}}</span>
                         </h4>
                         
-                         <h4 class="mb-4 mt-4 text-base font-semibold text-white bg-gray-500 py-4 px-0 rounded-md">
+                         <h4 class="flex items-center mt-6 mb-4 pb-2 border-b border-gray-200 text-sm font-semibold uppercase tracking-wide text-gray-800"><span class="flex-shrink-0 w-1 h-5 mr-3 rounded-full bg-blue-600"></span>
                             Identificação dos Serviços
                         </h4>
                         
@@ -43,7 +44,7 @@
 
                                     'required',
                                     'class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input',
                                     'placeholder'=>'Descrição do Serviço - Este Campo é Obrigatório',
                                 ]) !!}
@@ -59,7 +60,7 @@
                                 ,$nota['empresa_atividade_id'] ?? null, ['required','class'=>'block w-full mt-1 text-sm  
                                 px-3 py-1.5
                                 form-select
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray', 'id'=>"empresa_atividade_id"]) !!}
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray', 'id'=>"empresa_atividade_id"]) !!}
                                 @if ($errors->has('empresa_atividade_id'))
                                     <span class="text-xs text-red-600 ">
                                     <strong>{{ $errors->first('empresa_atividade_id') }}</strong>
@@ -73,7 +74,7 @@
                                 ,$nota['cTribNac'] ?? null, ['required', 'id' => 'cTribNac','class'=>'block w-full mt-1 text-sm  
                                 px-3 py-1.5
                                 form-select
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                 @if ($errors->has('cTribNac'))
                                     <span class="text-xs text-red-600 ">
                                     <strong>{{ $errors->first('cTribNac') }}</strong>
@@ -87,7 +88,7 @@
                                 ,$nota['nbs'] ?? null, ['required','disabled', 'id' => 'nbs', 'style' => 'width: 100%','class'=>'select2 block w-full mt-1 text-sm  
                                 px-3 py-1.5
                                 form-select
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                 @if ($errors->has('nbs'))
                                     <span class="text-xs text-red-600 ">
                                     <strong>{{ $errors->first('nbs') }}</strong>
@@ -104,7 +105,7 @@
                                             'name'=>'txtTotal',
                                             'required',
                                             'type'=>"text", 'maxlength'=>"50", 'id'=>"txtTotal", 'class'=>"block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input",
                                             'onkeypress'=>"SoNumeros(event); FormataMoeda(this.name,event);",
                                             'onpaste'=>"return false;",
@@ -121,20 +122,20 @@
                             <label style="{{ $dados_cadastrais['permiteDescontoCondicionado'] == 2 ? 'display: none' : '' }}" class="block text-sm">
                                 <span class="text-gray-700 ">Desconto Condic. *:</span>
                                 <input name="txtDescontoCondicionado" type="text" maxlength="20" placeholder="0,00" id="txtDescontoCondicionado" class="block w-full mt-1 text-sm  
-              focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+              focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
               :shadow-outline-gray form-input" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;" onblur="">
                             </label>
 
                             <label style="{{ $dados_cadastrais['permiteDescontoIncondicionado'] == 2 ? 'display: none' : '' }}" class="block text-sm">
                                 <span class="text-gray-700 ">Desconto Incondic. *:</span>
                                 <input name="txtDescontoInCondicionado" type="text" maxlength="20" id="txtDescontoInCondicionado" placeholder="0,00" class="block w-full mt-1 text-sm  
-              focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+              focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
               :shadow-outline-gray form-input" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;" onblur="">
                             </label>
                         </div>
 
                         <div id="grupoDadosObra" style="display: none">
-                            <h4 class="mb-4 mt-4 text-base font-semibold text-white bg-gray-500 py-4 px-0 rounded-md">
+                            <h4 class="flex items-center mt-6 mb-4 pb-2 border-b border-gray-200 text-sm font-semibold uppercase tracking-wide text-gray-800"><span class="flex-shrink-0 w-1 h-5 mr-3 rounded-full bg-blue-600"></span>
                                 Dados Relacionados à Obra de Construção Cívil
                             </h4>
                             
@@ -142,7 +143,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Inscrição Imobiliária:</span>
                                     {!! Form::text('txtInscImob', old('txtInscImob', $nota['txtInscImob'] ?? null), ['class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'', 'id'=>'txtInscImob']) !!}
                                     @if ($errors->has('txtInscImob'))
                                         <span class="text-xs text-red-600 ">
@@ -154,7 +155,7 @@
                                  <label class="block text-sm">
                                     <span class="text-gray-700 ">CEP:</span>
                                     {!! Form::text('txtCepObras', old('txtCepObras', $nota['txtCepObras'] ?? null), ['required', 'maxlength'=>'9' ,'class'=>'cep block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'', 'id'=>'txtCepObras']) !!}
                                     @if ($errors->has('txtCepObras'))
                                         <span class="text-xs text-red-600 ">
@@ -166,7 +167,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Logradouro:</span>
                                     {!! Form::text('txtEnderecoObras', old('txtEnderecoObras', $nota['txtEnderecoObras'] ?? null), ['required','class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'', 'id'=>'txtEnderecoObras']) !!}
                                     @if ($errors->has('logradouro'))
                                         <span class="text-xs text-red-600 ">
@@ -178,7 +179,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Número:</span>
                                     {!! Form::text('txtNumeroObras', old('txtNumeroObras', $nota['txtNumeroObras'] ?? null), ['required','maxlength' => '6','class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'Se não Possui deixe informe 0(Zero)','id'=>'txtNumeroObras']) !!}
                                     @if ($errors->has('txtNumeroObras'))
                                         <span class="text-xs text-red-600 ">
@@ -192,7 +193,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Complemento</span>
                                     {!! Form::text('txtComplementoObras', old('txtComplementoObras', $nota['txtComplementoObras'] ?? null), ['required','class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'', 'id'=>'txtComplementoObras']) !!}
                                     @if ($errors->has('txtComplementoObras'))
                                         <span class="text-xs text-red-600 ">
@@ -204,7 +205,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Bairro:</span>
                                     {!! Form::text('txtBairroObras', old('txtBairroObras', $nota['txtBairroObras'] ?? null), ['maxlength' => '255','required','class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'Bairro', 'id'=>'txtBairroObras']) !!}
                                     @if ($errors->has('txtBairroObras'))
                                         <span class="text-xs text-red-600 ">
@@ -219,7 +220,7 @@
                                     $estados
                                     ,old('txtUFObras', $nota['txtUFObras'] ?? null), ['id'=>'txtUFObras', 'required','class'=>'block w-full mt-1 text-sm  
                                     form-select
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                     @if ($errors->has('txtUFObras'))
                                         <span class="text-xs text-red-600 ">
                                         <strong>{{ $errors->first('txtUFObras') }}</strong>
@@ -231,7 +232,7 @@
                                     <label class="block text-sm w-10/12" id="cidade_id">
                                         <span class="text-gray-700 ">Cidade:</span>
                                         {!! Form::select('txtCidadeObras', $cidades, old('txtCidadeObras', $nota['txtCidadeObras'] ?? null), ['maxlength' => '255','required','class'=>'block w-full mt-1 text-sm  
-                                        focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                        focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                         :shadow-outline-gray form-input', 'placeholder'=>'', 'id' => 'txtCidadeObras']) !!}
                                         @if ($errors->has('txtCidadeObras'))
                                             <span class="text-xs text-red-600 ">
@@ -245,7 +246,7 @@
 
                         <!--Evento-->
                         <div id="grupoEvento" style="display: none;">
-                            <h4 class="mb-4 mt-4 text-base font-semibold text-white bg-gray-500 py-4 px-0 rounded-md">
+                            <h4 class="flex items-center mt-6 mb-4 pb-2 border-b border-gray-200 text-sm font-semibold uppercase tracking-wide text-gray-800"><span class="flex-shrink-0 w-1 h-5 mr-3 rounded-full bg-blue-600"></span>
                                 Dados Relacionados ao Evento
                             </h4>
                             
@@ -253,7 +254,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Nome Evento Artístico, Cultural, Esportivo:</span>
                                     {!! Form::text('nome_evento', old('nome_evento', $nota['nome_evento'] ?? null), ['maxlength' => '255', 'required', 'class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'Nome Evento', 'id' => 'nome_evento']) !!}
                                     @if ($errors->has('nome_evento'))
                                         <span class="text-xs text-red-600 ">
@@ -268,7 +269,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Data Início Evento:</span>
                                     {!! Form::date('dtini_evento', old('dtini_evento', $nota['dtini_evento'] ?? null), ['maxlength' => '255', 'required', 'class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'Data Início Evento', 'id'=>'dtini_evento']) !!}
                                     @if ($errors->has('dtini_evento'))
                                         <span class="text-xs text-red-600 ">
@@ -280,7 +281,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Data Fim Evento:</span>
                                     {!! Form::date('dtfim_evento', old('dtfim_evento', $nota['dtfim_evento'] ?? null), ['maxlength' => '255', 'required', 'class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'Data Fim Evento', 'id'=>'dtfim_evento']) !!}
                                     @if ($errors->has('dtfim_evento'))
                                         <span class="text-xs text-red-600 ">
@@ -294,7 +295,7 @@
                                  <label class="block text-sm">
                                     <span class="text-gray-700 ">CEP:</span>
                                     {!! Form::text('txtCepEvento', old('txtCepEvento', $nota['txtCepEvento'] ?? null), ['required', 'maxlength'=>'9' ,'class'=>'cep block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'', 'id'=>'txtCepEvento']) !!}
                                     @if ($errors->has('txtCepEvento'))
                                         <span class="text-xs text-red-600 ">
@@ -306,7 +307,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Logradouro:</span>
                                     {!! Form::text('txtEnderecoEvento', old('txtEnderecoEvento', $nota['txtEnderecoEvento'] ?? null), ['required','class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'', 'id'=>'txtEnderecoEvento']) !!}
                                     @if ($errors->has('logradouro'))
                                         <span class="text-xs text-red-600 ">
@@ -318,7 +319,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Número:</span>
                                     {!! Form::text('txtNumeroEvento', old('txtNumeroEvento', $nota['txtNumeroEvento'] ?? null), ['required','maxlength' => '6','class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'Se não Possui deixe informe 0(Zero)','id'=>'txtNumeroEvento']) !!}
                                     @if ($errors->has('txtNumeroEvento'))
                                         <span class="text-xs text-red-600 ">
@@ -332,7 +333,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Complemento</span>
                                     {!! Form::text('txtComplementoEvento', old('txtComplementoEvento', $nota['txtComplementoEvento'] ?? null), ['required','class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'', 'id'=>'txtComplementoEvento']) !!}
                                     @if ($errors->has('txtComplementoEvento'))
                                         <span class="text-xs text-red-600 ">
@@ -344,7 +345,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Bairro:</span>
                                     {!! Form::text('txtBairroEvento', old('txtBairroEvento', $nota['txtBairroEvento'] ?? null), ['maxlength' => '255','required','class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'Bairro', 'id'=>'txtBairroEvento']) !!}
                                     @if ($errors->has('txtBairroEvento'))
                                         <span class="text-xs text-red-600 ">
@@ -359,7 +360,7 @@
                                     $estados
                                     ,old('txtUFEvento', $nota['txtUFEvento'] ?? null), ['id'=>'txtUFEvento', 'required','class'=>'block w-full mt-1 text-sm  
                                     form-select
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                     @if ($errors->has('txtUFEvento'))
                                         <span class="text-xs text-red-600 ">
                                         <strong>{{ $errors->first('txtUFEvento') }}</strong>
@@ -371,7 +372,7 @@
                                     <label class="block text-sm w-10/12" id="cidade_id">
                                         <span class="text-gray-700 ">Cidade:</span>
                                         {!! Form::select('txtCidadeEvento', $cidades, old('txtCidadeEvento', $nota['txtCidadeEvento'] ?? null), ['maxlength' => '255','required','class'=>'block w-full mt-1 text-sm  
-                                        focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                        focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                         :shadow-outline-gray form-input', 'placeholder'=>'', 'id' => 'txtCidadeEvento']) !!}
                                         @if ($errors->has('txtCidadeEvento'))
                                             <span class="text-xs text-red-600 ">
@@ -383,7 +384,7 @@
                             </div>                            
                         </div>
 
-                        <h4 class="mb-4 mt-4 text-base font-semibold text-white bg-gray-500 py-4 px-0 rounded-md">
+                        <h4 class="flex items-center mt-6 mb-4 pb-2 border-b border-gray-200 text-sm font-semibold uppercase tracking-wide text-gray-800"><span class="flex-shrink-0 w-1 h-5 mr-3 rounded-full bg-blue-600"></span>
                             Local da Prestação do Serviço
                         </h4>
 
@@ -391,7 +392,7 @@
                             <label class="block text-sm">
                                 <span class="text-gray-700 ">Pais*:</span>
                                 <select name="ddlPaisPrestacao" onchange="" required language="javascript" id="ddlPaisPrestacao" 
-                                    class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray">
+                                    class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray">
                                         	<option selected="selected" value="26">Brasil</option>
                                             <option value="192">Afeganistão</option>
                                             <option value="2">África do Sul</option>
@@ -655,7 +656,7 @@
                                 $estados
                                 ,$uf_id, ['id' => 'ddlEstadoPrestacao','required','class'=>'block w-full mt-1 text-sm  
                                 form-select
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                 @if ($errors->has('ddlEstadoPrestacao'))
                                     <span class="text-xs text-red-600 ">
                                     <strong>{{ $errors->first('ddlEstadoPrestacao') }}</strong>
@@ -671,7 +672,7 @@
                                     '255',
                                     'required',
                                     'class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'']) !!}
                                 @if ($errors->has('ddlCidadePrestacao'))
                                     <span class="text-xs text-red-600 ">
@@ -681,7 +682,7 @@
                             </label>
                         </div>
 
-                        <h4 class="mb-4 mt-4 text-base font-semibold text-white bg-gray-500 py-4 px-0 rounded-md">
+                        <h4 class="flex items-center mt-6 mb-4 pb-2 border-b border-gray-200 text-sm font-semibold uppercase tracking-wide text-gray-800"><span class="flex-shrink-0 w-1 h-5 mr-3 rounded-full bg-blue-600"></span>
                             Regimes de Tributação do Prestador de Serviço
                         </h4>
 
@@ -691,7 +692,7 @@
                                 {!! Form::select('op_simp_nac', $situacao_simples_nacional
                                 ,$empresa->op_simp_nac, ['required','class'=>'block w-full mt-1 text-sm  
                                 form-select
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                 @if ($errors->has('op_simp_nac'))
                                     <span class="text-xs text-red-600 ">
                                     <strong>{ { $errors->first('op_simp_nac') }}</strong>
@@ -705,7 +706,7 @@
                                     {!! Form::select('tp_reg_apuracao_sn', $regimes_apuracao_sn
                                     ,$empresa->tp_reg_apuracao_sn, ['required','class'=>'block w-full mt-1 text-sm  
                                     form-select
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                     @if ($errors->has('tp_reg_apuracao_sn'))
                                         <span class="text-xs text-red-600 ">
                                         <strong>{ { $errors->first('tp_reg_apuracao_sn') }}</strong>
@@ -715,7 +716,7 @@
                             @endif
                         </div>
 
-                        <h4 class="mb-4 mt-4 text-base font-semibold text-white bg-gray-500 py-4 px-0 rounded-md">
+                        <h4 class="flex items-center mt-6 mb-4 pb-2 border-b border-gray-200 text-sm font-semibold uppercase tracking-wide text-gray-800"><span class="flex-shrink-0 w-1 h-5 mr-3 rounded-full bg-blue-600"></span>
                             Impostos Sobre Serviços de Qualquer Natureza - ISSQN
                         </h4>
                         <div class="grid md:grid-cols-4 gap-1 mt-4 mb-4">
@@ -724,7 +725,7 @@
                                 {!! Form::select('ddlTribISSQN', $tributacao_issqn_list
                                 ,$nota['ddlTribISSQN'] ?? null, ['required','id' => 'ddlTribISSQN','class'=>'block w-full mt-1 text-sm  
                                 form-select
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                 @if ($errors->has('ddlTribISSQN'))
                                     <span class="text-xs text-red-600 ">
                                     <strong>{ { $errors->first('ddlTribISSQN') }}</strong>
@@ -737,7 +738,7 @@
                                 {!! Form::select('ddlImunidade', []
                                 ,null, ['id' => 'ddlImunidade','class'=>'block w-full mt-1 text-sm  
                                 form-select
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                 @if ($errors->has('ddlImunidade'))
                                     <span class="text-xs text-red-600 ">
                                     <strong>{ { $errors->first('ddlImunidade') }}</strong>
@@ -750,7 +751,7 @@
                                 {!! Form::select('ddlSuspExig', []
                                 ,null, ['id'=> 'ddlSuspExig' ,'class'=>'block w-full mt-1 text-sm  
                                 form-select
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                 @if ($errors->has('ddlSuspExig'))
                                     <span class="text-xs text-red-600 ">
                                     <strong>{ { $errors->first('ddlSuspExig') }}</strong>
@@ -761,7 +762,7 @@
                             <label class="block text-sm">
                                 <span class="text-gray-700 ">Nº Processo Suspensão Exigibilidade. *:</span>
                                 <input name="txtProcExig" type="text" id="txtProcExig" placeholder="" class="block w-full mt-1 text-sm  
-              focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+              focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
               :shadow-outline-gray form-input" onkeypress="" onpaste="return false;" onblur="">
                                 @if ($errors->has('txtProcExig'))
                                     <span class="text-xs text-red-600 ">
@@ -779,7 +780,7 @@
                                     'maxlength' => '255',
                                     'disabled',
                                     'class'=>'block w-10/12 mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'']) !!}
                                 @if ($errors->has('ddlMunInci'))
                                     <span class="text-xs text-red-600 ">
@@ -795,7 +796,7 @@
                                     'maxlength' => '255',
                                     'disabled',
                                     'class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'']) !!}
                                 @if ($errors->has('ddlUFInci'))
                                     <span class="text-xs text-red-600 ">
@@ -811,7 +812,7 @@
                                 {!! Form::select('ddlRegimeEspecial', $tipos_regime_esp_trib_mun
                                 ,old('ddlRegimeEspecial', $nota['ddlRegimeEspecial'] ?? null), ['required','id'=> 'ddlRegimeEspecial','disabled','class'=>'block w-full mt-1 text-sm  
                                 form-select
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                 @if ($errors->has('ddlRegimeEspecial'))
                                     <span class="text-xs text-red-600 ">
                                     <strong>{ { $errors->first('ddlRegimeEspecial') }}</strong>
@@ -824,7 +825,7 @@
                                 {!! Form::select('ddlTipoRetencao', $tipos_retencoes
                                 ,old('ddlTipoRetencao', $nota['ddlTipoRetencao'] ?? null), ['required','id'=> 'ddlTipoRetencao','disabled','class'=>'block w-full mt-1 text-sm  
                                 form-select
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                 @if ($errors->has('ddlTipoRetencao'))
                                     <span class="text-xs text-red-600 ">
                                     <strong>{ { $errors->first('ddlTipoRetencao') }}</strong>
@@ -835,7 +836,7 @@
                             <label class="block text-sm">
                                 <span class="text-gray-700 ">Código Obra</span>
                                 {!! Form::text('txtCodigoObra', old('txtCodigoObra'), ['disabled','class'=>'block w-full mt-1 text-sm  
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                 :shadow-outline-gray form-input', 'placeholder'=>'', 'id'=>'txtCodigoObra']) !!}
                                 @if ($errors->has('txtCodigoObra'))
                                     <span class="text-xs text-red-600 ">
@@ -847,7 +848,7 @@
                              <label class="block text-sm">
                                 <span class="text-gray-700 ">Deduções Base Cálc.*:</span>
                                 <input value="{{ old('txtDeducaoBaseCalculo', $nota['txtDeducaoBaseCalculo'] ?? null) }}" disabled name="txtDeducaoBaseCalculo" type="text" maxlength="20" id="txtDeducaoBaseCalculo" placeholder="0,00" class="block w-full mt-1 text-sm  
-              focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+              focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
               :shadow-outline-gray form-input" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;" onblur="">
                             </label>
                         </div>
@@ -856,7 +857,7 @@
                             <label class="block text-sm">
                                 <span class="text-gray-700 ">ART</span>
                                 {!! Form::text('txtArt', old('txtArt'), ['disabled','class'=>'block w-full mt-1 text-sm  
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                 :shadow-outline-gray form-input', 'placeholder'=>'', 'id'=>'txtArt']) !!}
                                 @if ($errors->has('txtArt'))
                                     <span class="text-xs text-red-600 ">
@@ -868,28 +869,28 @@
                              <label class="block text-sm">
                                 <span class="text-gray-700 ">Base de Cálculo do ISSQN</span>
                                 <input value="{{ old('txtBaseCalculoISS', $nota['txtBaseCalculoISS'] ?? null) }}" disabled name="txtBaseCalculoISS" type="text" maxlength="20" id="txtBaseCalculoISS" placeholder="0,00" class="block w-full mt-1 text-sm  
-              focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+              focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
               :shadow-outline-gray form-input" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;" onblur="">
                             </label>
 
                              <label class="block text-sm">
                                 <span class="text-gray-700 ">Aliq. ISSQN</span>
                                 <input required value="{{ old('txtAliquota', $nota['txtAliquota'] ?? null) }}" disabled name="txtAliquota" type="text" maxlength="5" id="txtAliquota" placeholder="0,00" class="block w-full mt-1 text-sm  
-              focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+              focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
               :shadow-outline-gray form-input" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;" onblur="">
                             </label>
 
                              <label class="block text-sm">
                                 <span class="text-gray-700 ">Valor ISSQN</span>
                                 <input value="{{ old('txtValorISSQN') }}" disabled name="txtValorISSQN" type="text" maxlength="5" id="txtValorISSQN" placeholder="0,00" class="block w-full mt-1 text-sm  
-              focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+              focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
               :shadow-outline-gray form-input" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;" onblur="">
                             </label>
 
                              <label class="block text-sm">
                                 <span class="text-gray-700 ">Valor ISSQN Retido</span>
                                 <input value="{{ old('txtValorRetido') }}" disabled name="txtValorRetido" type="text" maxlength="20" id="txtValorRetido" placeholder="0,00" class="block w-full mt-1 text-sm  
-              focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+              focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
               :shadow-outline-gray form-input" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;" onblur="">
                             </label>
 
@@ -901,7 +902,7 @@
                                     {!! Form::select('ddlPaisResult', $paises
                                     ,null, ['id'=> 'ddlPaisResult','class'=>'block w-full mt-1 text-sm  
                                     form-select
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                     @if ($errors->has('ddlPaisResult'))
                                         <span class="text-xs text-red-600 ">
                                         <strong>{ { $errors->first('ddlPaisResult') }}</strong>
@@ -912,7 +913,7 @@
                         </div>
 
                         <div id="containerComEx" style="display: none;">
-                            <h4 class="mb-4 mt-4 text-base font-semibold text-white bg-gray-500 py-4 px-0 rounded-md">
+                            <h4 class="flex items-center mt-6 mb-4 pb-2 border-b border-gray-200 text-sm font-semibold uppercase tracking-wide text-gray-800"><span class="flex-shrink-0 w-1 h-5 mr-3 rounded-full bg-blue-600"></span>
                                TRANSAÇÕES COM RESIDENTES OU DOMICIALIDOS NO EXTERIOR
                             </h4>
                             
@@ -920,7 +921,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Modo de Prestação*:</span>
                                         <select name="comex_modo_prestacao" onchange="" language="javascript" id="comex_modo_prestacao" 
-                                        class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray">
+                                        class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray">
                                             <option selected="selected" value="">Selecione</option>
                                             <option value="1">1 - Transfronteiriço</option>
                                             <option value="2">2 - Consumo no Brasil</option>
@@ -937,7 +938,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Vínculo entre as partes no negócio*:</span>
                                         <select name="comex_vinc_prest" onchange="" language="javascript" id="comex_vinc_prest" 
-                                        class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray">
+                                        class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray">
                                             <option selected="selected" value="">Selecione</option>
                                             <option value="1">1 - Controlada</option>
                                             <option value="2">2 - Controladora</option>
@@ -958,7 +959,7 @@
                                     {!! Form::select('comex_tipo_moeda', $moedas
                                     ,null, ['id'=> 'comex_tipo_moeda','class'=>'block w-full mt-1 text-sm  
                                     form-select
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                     @if ($errors->has('comex_tipo_moeda'))
                                         <span class="text-xs text-red-600 ">
                                         <strong>{ { $errors->first('comex_tipo_moeda') }}</strong>
@@ -973,7 +974,7 @@
                                                 'placeholder'=> "0,00",
                                                 'name'=>'comex_vserv_moeda',
                                                 'type'=>"text", 'maxlength'=>"50", 'id'=>"comex_vserv_moeda", 'class'=>"block w-full mt-1 text-sm  
-                                        focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                        focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                         :shadow-outline-gray form-input",
                                                 'onkeypress'=>"SoNumeros(event); FormataMoeda(this.name,event);",
                                                 'onpaste'=>"return false;",
@@ -991,7 +992,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Mec. de apoio/fomento ao Com. Exterior(Prestador)*:</span>
                                         <select name="comex_mec_af_comexp" onchange="" language="javascript" id="comex_mec_af_comexp" 
-                                        class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray">
+                                        class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray">
                                             <option selected="selected" value="">Selecione</option>
                                             <option value="01">01 - Nenhum</option>
                                             <option value="02">02 - ACC - Adiantamento sobre Contrato de Câmbio – Redução a Zero do IR e do IOF</option>
@@ -1012,7 +1013,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Mec. de apoio/fomento ao Com. Exterior(Tomador)*:</span>
                                         <select name="comex_mec_af_comext" onchange="" language="javascript" id="comex_mec_af_comext" 
-                                        class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray">
+                                        class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray">
                                             <option selected="selected" value="">Selecione</option>
                                             <option value="01">01 - Nenhum</option>
                                             <option value="02">02 - Adm. Pública e Repr. Internacional</option>
@@ -1051,7 +1052,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Vínc. da Oper. à Mov. Temp. de Bens*:</span>
                                         <select name="comex_mov_temp_bens" onchange="" language="javascript" id="comex_mov_temp_bens" 
-                                        class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray">
+                                        class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray">
                                             <option selected="selected" value="">Selecione</option>
                                             <option value="1">1 - Não</option>
                                             <option value="2">2 - Vinculada - Declaração de Importação</option>
@@ -1069,21 +1070,21 @@
                                  <label class="block text-sm">
                                     <span class="text-gray-700 ">Núm. da Dec. de Imp. (DI/DSI/DA/DRI-E) averbado</span>
                                     <input name="comex_ndi" type="text" maxlength="50" id="comex_ndi" placeholder="00000000" class="block w-full mt-1 text-sm  
-                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                 :shadow-outline-gray form-input" onpaste="return false;" onblur="">
                                 </label>
 
                                  <label class="block text-sm">
                                     <span class="text-gray-700 ">Núm. do Reg. de Exp. (RE) averbado</span>
                                     <input name="comex_nre" type="text" maxlength="50" id="comex_nre" placeholder="00000000" class="block w-full mt-1 text-sm  
-                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                 :shadow-outline-gray form-input" onpaste="return false;" onblur="">
                                 </label>
 
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Disponibilizar a NFS-e ao MDIC*:</span>
                                         <select  name="comex_mdic" onchange="" language="javascript" id="comex_mdic" 
-                                        class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray">
+                                        class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray">
                                             <option selected="selected" value="">Selecione</option>
                                             <option value="0">0 - Não enviar para o MDIC</option>
                                             <option value="1">1 - Enviar para o MDIC</option>
@@ -1097,7 +1098,7 @@
                             </div>
                         </div>
 
-                        <h4 class="mb-4 mt-4 text-base font-semibold text-white bg-gray-500 py-4 px-0 rounded-md">
+                        <h4 class="flex items-center mt-6 mb-4 pb-2 border-b border-gray-200 text-sm font-semibold uppercase tracking-wide text-gray-800"><span class="flex-shrink-0 w-1 h-5 mr-3 rounded-full bg-blue-600"></span>
                             Tributação Federal
                         </h4>
 
@@ -1105,7 +1106,7 @@
                             <label class="block text-sm">
                                 <span class="text-gray-700 ">Situação Tributária do PIS/COFINS*:</span>
                                     <select name="ddlSitTribFederal" onchange="" language="javascript" id="ddlSitTribFederal" 
-                                    class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray">
+                                    class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray">
                                         <option value="">Selecione</option>
                                         <option {{ old('ddlSitTribFederal', $nota['ddlSitTribFederal'] ?? null) == '00' ? 'selected' : '' }} value="00">00 - Nenhum</option>
                                         <option {{ old('ddlSitTribFederal', $nota['ddlSitTribFederal'] ?? null) == '01' ? 'selected' : '' }} value="01">01 - Operação Tributável com Alíquota Básica</option>
@@ -1152,7 +1153,7 @@
                             <label class="block text-sm">
                                 <span class="text-gray-700 ">Tipo de Retenção do PIS/COFINS/CSLL*:</span>
                                 <select required name="ddlTipoRetFederal" onchange="" language="javascript" id="ddlTipoRetFederal" 
-                                class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray" onclick="">
+                                class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray" onclick="">
                                     <option value="">Selecione</option>
                                     <option {{ old('ddlTipoRetFederal', $nota['ddlTipoRetFederal'] ?? null) == '0' ? 'selected' : '' }} value="0">PIS/COFINS/CSLL Não Retidos</option>
                                     <option {{ old('ddlTipoRetFederal', $nota['ddlTipoRetFederal'] ?? null) == '1' ? 'selected' : '' }} value="1">PIS/COFINS Retido</option>
@@ -1171,7 +1172,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Base de Cálculo PIS/COFINS:</span>
                                     <input value="{{ old('txtBaseCalcFederal', $nota['txtBaseCalcFederal'] ?? null) }}" name="txtBaseCalcFederal" type="text" maxlength="20" placeholder="0,00" id="txtBaseCalcFederal" class="block w-full mt-1 text-sm  
-                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                 :shadow-outline-gray form-input" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;" onblur="">
                                 </label>
                             </div>
@@ -1180,7 +1181,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700">Alíquota PIS:</span>
                                     <input value="{{ old('txtAliqPIS', $nota['txtAliqPIS'] ?? null) }}" name="txtAliqPIS" type="text" maxlength="5" placeholder="0,00" id="txtAliqPIS" class="block w-full mt-1 text-sm  
-                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                     :shadow-outline-gray form-input" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;" onblur="">
                                 </label>
                             </div>
@@ -1189,7 +1190,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700">Alíquota COFINS</span>
                                     <input value="{{ old('txtAliqCOFINS', $nota['txtAliqCOFINS'] ?? null) }}" name="txtAliqCOFINS" type="text" maxlength="5" placeholder="0,00" id="txtAliqCOFINS" class="block w-full mt-1 text-sm  
-                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                     :shadow-outline-gray form-input" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;" onblur="">
                                 </label>
                             </div>
@@ -1200,7 +1201,7 @@
                                  <label class="block text-sm">
                                     <span class="text-gray-700">Valor PIS</span>
                                     <input value="{{ old('txtValorPis', $nota['txtValorPis'] ?? null) }}" placeholder="0,00" name="txtValorPis" type="text" maxlength="22" id="txtValorPis" disabled="disabled" class="block w-full mt-1 text-sm  
-                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                     :shadow-outline-gray form-input" oninput="FormataMoeda(this.name,event);" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;">
                                 </label>
                             </div>
@@ -1208,7 +1209,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700">Valor COFINS</span>
                                     <input value="{{ old('txtValorCOFINS', $nota['txtValorCOFINS'] ?? null) }}" placeholder="0,00" name="txtValorCOFINS" type="text" maxlength="22" id="txtValorCOFINS" disabled="disabled" class="block w-full mt-1 text-sm  
-                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                     :shadow-outline-gray form-input" oninput="FormataMoeda(this.name,event);" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;">
                                 </label>
                             </div>
@@ -1216,7 +1217,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700">Valor CSLL</span>
                                     <input value="{{ old('txtValorCSLL', $nota['txtValorCSLL'] ?? null) }}" placeholder="0,00" name="txtValorCSLL" type="text" maxlength="22" onchange="" onkeypress="" language="javascript" id="txtValorCSLL" disabled="disabled" class="block w-full mt-1 text-sm  
-                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                     :shadow-outline-gray form-input" oninput="FormataMoeda(this.name,event);" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;">
                                 </label>
                             </div>
@@ -1225,7 +1226,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700">Valor IRRF</span>
                                     <input value="{{ old('txtValorIRRF', $nota['txtValorIRRF'] ?? null) }}" placeholder="0,00" name="txtValorIRRF" type="text" maxlength="22" onchange="" onkeypress="" language="javascript" id="txtValorIRRF" class="block w-full mt-1 text-sm  
-                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                     :shadow-outline-gray form-input" oninput="FormataMoeda(this.name,event);" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;">
                                 </label>
                             </div>
@@ -1233,13 +1234,13 @@
                                  <label class="block text-sm">
                                     <span class="text-gray-700">Valor CP</span>
                                     <input value="{{ old('txtValorCP', $nota['txtValorCP'] ?? null) }}" placeholder="0,00" name="txtValorCP" type="text" maxlength="22" onchange="" language="javascript" id="txtValorCP" class="block w-full mt-1 text-sm  
-                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                     :shadow-outline-gray form-input" oninput="FormataMoeda(this.name,event);" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;">
                                  </label>
                             </div>
                         </div>
 
-                        <h4 class="mb-4 mt-4 text-base font-semibold text-white bg-gray-500 py-4 px-0 rounded-md">
+                        <h4 class="flex items-center mt-6 mb-4 pb-2 border-b border-gray-200 text-sm font-semibold uppercase tracking-wide text-gray-800"><span class="flex-shrink-0 w-1 h-5 mr-3 rounded-full bg-blue-600"></span>
                             Valores Aproximados dos Tributos
                         </h4>
 
@@ -1247,7 +1248,7 @@
                             <label class="block text-sm">
                                 <span class="text-gray-700 ">Escolha o Tipo de Informação:</span>
                                     <select name="ddlTipoInfo" onchange="" language="javascript" id="ddlTipoInfo" 
-                                    class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray">
+                                    class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray">
                                         <option selected="selected" value="1">Valores Percentuais</option>
                                         <option value="2">Valores Monetários</option>
                                     </select>
@@ -1263,7 +1264,7 @@
                                 <label class="block text-sm">
                                         <span class="text-gray-700">Percentual Tot. Tributos - SN*</span>
                                         <input value="{{ old('txtPercentualTribSN') }}" required placeholder="0,00" name="txtPercentualTribSN" type="text" maxlength="22" onchange="" language="javascript" id="txtPercentualTribSN" class="block w-full mt-1 text-sm  
-                        focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                        focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                         :shadow-outline-gray form-input" oninput="FormataMoeda(this.name,event);" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;">
                                 </label>
                             </div>
@@ -1272,21 +1273,21 @@
                                     <label class="block text-sm">
                                         <span class="text-gray-700">Federal*</span>
                                         <input value="{{ old('txtFederal', $nota['txtFederal'] ?? null) }}" required placeholder="0,00" name="txtFederal" type="text" maxlength="22" onchange="" language="javascript" id="txtFederal" class="block w-full mt-1 text-sm  
-                        focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                        focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                         :shadow-outline-gray form-input" oninput="FormataMoeda(this.name,event);" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;">
                                     </label>
 
                                      <label class="block text-sm">
                                         <span class="text-gray-700">Estadual*</span>
                                         <input value="{{ old('txtEstadual', $nota['txtEstadual'] ?? null) }}" required placeholder="0,00" name="txtEstadual" type="text" maxlength="22" onchange="" language="javascript" id="txtEstadual" class="block w-full mt-1 text-sm  
-                        focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                        focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                         :shadow-outline-gray form-input" oninput="FormataMoeda(this.name,event);" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;">
                                     </label>
 
                                      <label class="block text-sm">
                                         <span class="text-gray-700">Municipal*</span>
                                         <input value="{{ old('txtMunicipal', $nota['txtMunicipal'] ?? null) }}" required placeholder="0,00" name="txtMunicipal" type="text" maxlength="22" onchange="" language="javascript" id="txtMunicipal" class="block w-full mt-1 text-sm  
-                        focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                        focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                         :shadow-outline-gray form-input" oninput="FormataMoeda(this.name,event);" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;">
                                     </label>
                                 
@@ -1294,7 +1295,7 @@
                         </div>
 
 
-                        <h4 class="mb-4 mt-4 text-base font-semibold text-white bg-gray-500 py-4 px-0 rounded-md">
+                        <h4 class="flex items-center mt-6 mb-4 pb-2 border-b border-gray-200 text-sm font-semibold uppercase tracking-wide text-gray-800"><span class="flex-shrink-0 w-1 h-5 mr-3 rounded-full bg-blue-600"></span>
                             Imposto e Contribuição Sobre Bens e Servicos - IBS/CBS
                         </h4>
 
@@ -1304,7 +1305,7 @@
                                 {!! Form::select('ddlIndicadorOperacao', $indOpIbsCbs
                                 ,old('ddlIndicadorOperacao', $nota['ddlIndicadorOperacao'] ?? null), ['id'=> 'ddlIndicadorOperacao','class'=>'block w-full mt-1 text-sm  
                                 form-select
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                 @if ($errors->has('ddlIndicadorOperacao'))
                                     <span class="text-xs text-red-600 ">
                                     <strong>{{ $errors->first('ddlIndicadorOperacao') }}</strong>
@@ -1317,7 +1318,7 @@
                                 {!! Form::select('ddlSituacaoTributaria', $cstIbsCsb
                                 ,old('ddlSituacaoTributaria', $nota['ddlSituacaoTributaria'] ?? null), ['required','id'=> 'ddlSituacaoTributaria','class'=>'block w-full mt-1 text-sm  
                                 form-select
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                 @if ($errors->has('ddlSituacaoTributaria'))
                                     <span class="text-xs text-red-600 ">
                                     <strong>{{ $errors->first('ddlSituacaoTributaria') }}</strong>
@@ -1330,7 +1331,7 @@
                                 {!! Form::select('ddlClassificacaoTributaria', ['' => 'Selecione']
                                 ,old('ddlClassificacaoTributaria', $nota['ddlClassificacaoTributaria'] ?? null), ['required','id'=> 'ddlClassificacaoTributaria','class'=>'block w-full mt-1 text-sm  
                                 form-select
-                                focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                 @if ($errors->has('ddlClassificacaoTributaria'))
                                     <span class="text-xs text-red-600 ">
                                     <strong>{{ $errors->first('ddlClassificacaoTributaria') }}</strong>
@@ -1341,14 +1342,14 @@
                             <label class="block text-sm">
                                         <span class="text-gray-700">Base de Cálculo</span>
                                         <input readonly value="{{ old('txtBaseCalc') }}" placeholder="0,00" name="txtBaseCalc" type="text" maxlength="22" onchange="" language="javascript" id="txtBaseCalc" class="block w-full mt-1 text-sm  
-                        focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                        focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                         :shadow-outline-gray form-input" oninput="FormataMoeda(this.name,event);" onkeypress="SoNumeros(event); FormataMoeda(this.name,event);" onpaste="return false;">
                             </label>
                         </div>
 
                         <!--Grupo Imóvel -->
                         <div id="grupoImovel" style="display: none">
-                            <h4 class="mb-4 mt-4 text-base font-semibold text-white bg-gray-500 py-4 px-0 rounded-md">
+                            <h4 class="flex items-center mt-6 mb-4 pb-2 border-b border-gray-200 text-sm font-semibold uppercase tracking-wide text-gray-800"><span class="flex-shrink-0 w-1 h-5 mr-3 rounded-full bg-blue-600"></span>
                                 INFORMAÇÕES DE OPERAÇÕES RELACIONADAS A BENS IMÓVEIS
                             </h4>
                             
@@ -1356,7 +1357,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Inscrição Imobiliária Fiscal:</span>
                                     {!! Form::text('txtinscImobFisc', old('txtinscImobFisc', $nota['txtinscImobFisc'] ?? null), ['class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'', 'id'=>'txtinscImobFisc']) !!}
                                     @if ($errors->has('txtinscImobFisc'))
                                         <span class="text-xs text-red-600 ">
@@ -1368,7 +1369,7 @@
                                  <label class="block text-sm">
                                     <span class="text-gray-700 ">CEP:</span>
                                     {!! Form::text('txtCepImovel', old('txtCepImovel', $nota['txtCepImovel'] ?? null), ['required', 'maxlength'=>'9' ,'class'=>'cep block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'', 'id'=>'txtCepImovel']) !!}
                                     @if ($errors->has('txtCepImovel'))
                                         <span class="text-xs text-red-600 ">
@@ -1380,7 +1381,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Logradouro:</span>
                                     {!! Form::text('txtEnderecoImovel', old('txtEnderecoImovel', $nota['txtEnderecoImovel'] ?? null), ['required','class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'', 'id'=>'txtEnderecoImovel']) !!}
                                     @if ($errors->has('logradouro'))
                                         <span class="text-xs text-red-600 ">
@@ -1392,7 +1393,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Número:</span>
                                     {!! Form::text('txtNumeroImovel', old('txtNumeroImovel', $nota['txtNumeroImovel'] ?? null), ['required','maxlength' => '6','class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'Se não Possui deixe informe 0(Zero)','id'=>'txtNumeroImovel']) !!}
                                     @if ($errors->has('txtNumeroImovel'))
                                         <span class="text-xs text-red-600 ">
@@ -1406,7 +1407,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Complemento</span>
                                     {!! Form::text('txtComplementoImovel', old('txtComplementoImovel', $nota['txtComplementoImovel'] ?? null), ['required','class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'', 'id'=>'txtComplementoImovel']) !!}
                                     @if ($errors->has('txtComplementoImovel'))
                                         <span class="text-xs text-red-600 ">
@@ -1418,7 +1419,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Bairro:</span>
                                     {!! Form::text('txtBairroImovel', old('txtBairroImovel', $nota['txtBairroImovel'] ?? null), ['maxlength' => '255','required','class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input', 'placeholder'=>'Bairro', 'id'=>'txtBairroImovel']) !!}
                                     @if ($errors->has('txtBairroImovel'))
                                         <span class="text-xs text-red-600 ">
@@ -1433,7 +1434,7 @@
                                     $estados
                                     ,old('txtUFImovel', $nota['txtUFImovel'] ?? null), ['id'=>'txtUFImovel', 'required','class'=>'block w-full mt-1 text-sm  
                                     form-select
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray']) !!}
                                     @if ($errors->has('txtUFImovel'))
                                         <span class="text-xs text-red-600 ">
                                         <strong>{{ $errors->first('txtUFImovel') }}</strong>
@@ -1445,7 +1446,7 @@
                                     <label class="block text-sm w-10/12" id="cidade_id">
                                         <span class="text-gray-700 ">Cidade:</span>
                                         {!! Form::select('txtCidadeImovel', $cidades, old('txtCidadeImovel', $nota['txtCidadeImovel'] ?? null), ['maxlength' => '255','required','class'=>'block w-full mt-1 text-sm  
-                                        focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                        focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                         :shadow-outline-gray form-input', 'placeholder'=>'', 'id' => 'txtCidadeImovel']) !!}
                                         @if ($errors->has('txtCidadeImovel'))
                                             <span class="text-xs text-red-600 ">
@@ -1458,7 +1459,7 @@
                         </div>
 
                         <div id="grupoImovelEnteGov">
-                            <h4 class="mb-4 mt-4 text-base font-semibold text-white bg-gray-500 py-4 px-0 rounded-md">
+                            <h4 class="flex items-center mt-6 mb-4 pb-2 border-b border-gray-200 text-sm font-semibold uppercase tracking-wide text-gray-800"><span class="flex-shrink-0 w-1 h-5 mr-3 rounded-full bg-blue-600"></span>
                                 Tipo de Operação com Entes Governanementais ou outros serviços sobre bens imóveis
                             </h4>
 
@@ -1466,7 +1467,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Tipo Ente Governamental:</span>
                                     <select name="ddlTpEntGov" onchange="" language="javascript" id="ddlTpEntGov" 
-                                    class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray" onclick="">
+                                    class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray" onclick="">
                                         <option value="">Selecione</option>
                                         <option {{ old('ddlTpEntGov', $nota['ddlTpEntGov'] ?? null) == '1' ? 'selected' : '' }} value="1">1 – União</option>
                                         <option {{ old('ddlTpEntGov', $nota['ddlTpEntGov'] ?? null) == '2' ? 'selected' : '' }} value="2">2 - Estado</option>
@@ -1478,7 +1479,7 @@
                                 <label class="block text-sm">
                                     <span class="text-gray-700 ">Tipo Operação*:</span>
                                     <select name="ddlTpOper" onchange="" language="javascript" id="ddlTpOper" 
-                                    class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray" onclick="">
+                                    class="block w-full mt-1 text-sm px-3 py-1.5 form-select focus:border-blue-400 focus:outline-none focus:shadow-outline-blue :shadow-outline-gray" onclick="">
                                         <option value="">Selecione</option>
                                         <option {{ old('ddlTpOper', $nota['ddlTpOper'] ?? null) == '1' ? 'selected' : '' }} value="1">1 – Fornecimento com pagamento posterior</option>
                                         <option {{ old('ddlTpOper', $nota['ddlTpOper'] ?? null) == '2' ? 'selected' : '' }} value="2">2 - Recebimento do pagamento com fornecimento já realizado</option>
@@ -1506,7 +1507,7 @@
                                     'onkeydown'=>"qtd_caracCont('txtInfoComplementares', 'LblLines2',2000, event)",
                                     'maxlength'=>"2000",
                                     'class'=>'block w-full mt-1 text-sm  
-                                    focus:border-purple-400 focus:outline-none focus:shadow-outline-purple 
+                                    focus:border-blue-400 focus:outline-none focus:shadow-outline-blue 
                                     :shadow-outline-gray form-input',
                                     'placeholder'=>'Campo livre para preenchimento pelo contribuinte',
                                 ]) !!}
@@ -1519,23 +1520,55 @@
     </div>
 </div>
 
-<div class="px-4 py-3 mb-8 bg-white rounded-lg shadow-md ">
-    <div class="inline-flex">
-        <span class="flex rounded-md shadow-sm mr-2">
-            <button type="submit" type="button"
-                    class="inline-flex justify-center w-full rounded-md border border-transparent px-4 py-2 bg-green-600 text-base leading-6 font-medium text-white shadow-sm hover:bg-green-500 focus:outline-none focus:border-green-700 focus:shadow-outline-green transition ease-in-out duration-150 sm:text-sm sm:leading-5">
-                Transmitir Nota
-            </button>
-        </span>
-
-        <span class="flex rounded-md shadow-sm">
-            <a data-modal-toggle="small-modal" href="{{ route('nota.index') }}"
-            class="inline-flex justify-center w-full rounded-md border border-gray-300 px-4 py-2 bg-white text-base leading-6 font-medium text-gray-700 shadow-sm hover:text-gray-500 focus:outline-none focus:border-blue-300 focus:shadow-outline-blue transition ease-in-out duration-150 sm:text-sm sm:leading-5">
-                Cancelar
-            </a>
-        </span>
+{{-- Área de envio: o submit é nativo; o script abaixo só impede o envio duplicado. --}}
+<div class="flex flex-wrap items-center justify-between px-5 py-4 mb-8 bg-white rounded-lg shadow-xs">
+    <p class="mb-2 mr-4 text-xs text-gray-500 md:mb-0">Revise os dados antes de transmitir a nota.</p>
+    <div class="flex items-center">
+        <a data-modal-toggle="small-modal" href="{{ route('nota.index') }}"
+           class="inline-flex items-center px-4 py-2 mr-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            Cancelar
+        </a>
+        <button type="submit" id="btnTransmitirNota"
+                class="inline-flex items-center px-5 py-2 rounded-lg bg-green-600 text-sm font-semibold text-white shadow-md hover:bg-green-700 focus:outline-none focus:shadow-outline-green">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+            Transmitir Nota
+        </button>
     </div>
 </div>
+
+<script>
+    // Impede transmissão duplicada (duplo clique / Enter repetido).
+    // O evento submit só ocorre após a validação nativa (required) passar, então
+    // envio inválido não bloqueia o botão. Se outro handler cancelar o envio, o botão é liberado.
+    (function () {
+        var btn = document.getElementById('btnTransmitirNota');
+        if (!btn || !btn.form) return;
+        var form = btn.form;
+        var rotulo = btn.innerHTML;
+        var enviando = false;
+
+        function liberar() {
+            enviando = false;
+            btn.disabled = false;
+            btn.innerHTML = rotulo;
+            btn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        form.addEventListener('submit', function (e) {
+            if (enviando) { e.preventDefault(); return; }
+            enviando = true;
+            setTimeout(function () {
+                if (e.defaultPrevented) { liberar(); return; }
+                btn.disabled = true;
+                btn.textContent = 'Transmitindo...';
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+            }, 0);
+        });
+
+        // Voltar pelo navegador (página restaurada do cache) não deixa o botão travado
+        window.addEventListener('pageshow', function (e) { if (e.persisted) liberar(); });
+    })();
+</script>
 
 
 
