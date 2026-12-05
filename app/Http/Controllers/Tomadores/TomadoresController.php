@@ -348,7 +348,25 @@ class TomadoresController extends Controller
                 'tomadoresList' => $tomadoresList
             ]);
         }else{
-            Session::put('tomador_selecionado', $request->get('tomador_id'));
+            $tomadorId = (int) $request->input('tomador_id');
+            $permitido = $tomadorId > 0 && $this->tomadorModel
+                ->disponivelParaEmpresa(Session::get('empresa_selecionada'))
+                ->whereKey($tomadorId)
+                ->exists();
+
+            if (!$permitido) {
+                session()->flash('danger', 'Tomador inválido para a empresa selecionada.');
+                return redirect()->back();
+            }
+
+            Session::put('tomador_selecionado', $tomadorId);
+
+            // Troca de tomador feita na tela de duplicação: volta para a mesma duplicação com o novo tomador
+            $duplicar = (string) $request->input('duplicar');
+            if ($duplicar !== '' && preg_match('/^[A-Za-z0-9+\/=]+$/', $duplicar)) {
+                return redirect()->route('notas.duplicar', ['id' => $duplicar, 'tomador_id' => $tomadorId]);
+            }
+
             return redirect()->route('nota.emitir');
         }
     }

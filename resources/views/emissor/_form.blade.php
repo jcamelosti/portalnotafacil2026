@@ -20,10 +20,19 @@
                             >
                         </div>
 
-                        <h4 class="mt-6 mb-4 px-4 py-3 rounded-lg bg-blue-50 border-l-4 border-blue-500 text-sm text-blue-900">
-                            <span class="block text-xs font-semibold uppercase tracking-wide text-blue-700">Tomador do serviço</span>
-                            <span class="block mt-1 font-semibold">{{ $tomador->razao_social}} - {{ $tomador->cpf_cnpj}}</span>
-                        </h4>
+                        <div class="flex flex-wrap items-center justify-between mt-6 mb-4 px-4 py-3 rounded-lg bg-blue-50 border-l-4 border-blue-500 text-sm text-blue-900">
+                            <h4 class="mr-4">
+                                <span class="block text-xs font-semibold uppercase tracking-wide text-blue-700">Tomador do serviço</span>
+                                <span class="block mt-1 font-semibold">{{ $tomador->razao_social}} - {{ $tomador->cpf_cnpj}}</span>
+                            </h4>
+                            {{-- type="button": não pode submeter o Form1. Abre o modal emissor._modal_trocar_tomador (fora do form). --}}
+                            <button type="button" id="btnTrocarTomador"
+                                    onclick="window.dispatchEvent(new CustomEvent('abrir-troca-tomador'))"
+                                    class="inline-flex items-center px-3 py-2 my-1 rounded-lg border border-blue-300 bg-white text-xs font-semibold text-blue-700 hover:bg-blue-600 hover:text-white transition">
+                                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+                                Trocar tomador
+                            </button>
+                        </div>
                         
                          <h4 class="flex items-center mt-6 mb-4 pb-2 border-b border-gray-200 text-sm font-semibold uppercase tracking-wide text-gray-800"><span class="flex-shrink-0 w-1 h-5 mr-3 rounded-full bg-blue-600"></span>
                             Identificação dos Serviços

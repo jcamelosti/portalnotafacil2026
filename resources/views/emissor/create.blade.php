@@ -15,6 +15,8 @@
             {!! Form::open(['route'=>'notas.store', 'files'=> true, 'name'=> 'Form1']) !!}
                 @include('emissor._form')
             {!! Form::close() !!}
+            {{-- Fora do Form1: modal de troca de tomador --}}
+            @include('emissor._modal_trocar_tomador')
         </div>
     </div>
 
