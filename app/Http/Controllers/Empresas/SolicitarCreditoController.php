@@ -32,7 +32,6 @@ class SolicitarCreditoController extends Controller
 
         if(Auth::user()->percentual_desconto > 0){
             $planosValores->valor = round($planosValores->valor - ($planosValores->valor * (Auth::user()->percentual_desconto / 100)), 2);
-
         }
         
         for($i = 5; $i <= 20; $i++){
