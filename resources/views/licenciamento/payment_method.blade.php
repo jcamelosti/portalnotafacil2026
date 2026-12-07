@@ -1,5 +1,13 @@
 <x-area-cliente-layout title="Método de Pagamento">
 
+@php
+    // Gateways liberados pelo admin no cadastro da empresa (empresas.gateway_pagamento)
+    $empresaFatura = $fatura->empresa()->first();
+    $exibeMercadoPago = $empresaFatura->exibeGateway('mercadopago');
+    $exibeInfinitePay = $empresaFatura->exibeGateway('infinitepay');
+    $exibeAmbos = $exibeMercadoPago && $exibeInfinitePay;
+@endphp
+
 <div class="py-6 w-full px-4 space-y-4">
 
     {{-- HEADER --}}
@@ -21,7 +29,7 @@
         <div>
             <div class="text-xs text-gray-500">Empresa</div>
             <div class="font-semibold text-lg">
-                {{ $fatura->empresa()->first()->razao_social }}
+                {{ $empresaFatura->razao_social }}
             </div>
         </div>
 
@@ -38,9 +46,10 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
         {{-- MERCADO LIVRE --}}
+        @if($exibeMercadoPago)
         <div class="bg-white shadow rounded-lg p-5 hover:shadow-md transition flex flex-col">
 
-            <div class="text-xs text-gray-500">Opção 1</div>
+            @if($exibeAmbos)<div class="text-xs text-gray-500">Opção 1</div>@endif
             <div class="font-semibold text-lg">Mercado Livre</div>
 
             <div class="mt-2 mb-4">
@@ -63,11 +72,13 @@
             </a>
 
         </div>
+        @endif
 
         {{-- INFINITEPAY --}}
+        @if($exibeInfinitePay)
         <div class="bg-white shadow rounded-lg p-5 hover:shadow-md transition flex flex-col">
 
-            <div class="text-xs text-gray-500">Opção 2</div>
+            @if($exibeAmbos)<div class="text-xs text-gray-500">Opção 2</div>@endif
             <div class="font-semibold text-lg">InfinitePay</div>
 
             <div class="mt-2 mb-4 flex gap-2">
@@ -77,7 +88,7 @@
 
             <ul class="text-sm text-gray-600 space-y-1 mb-4">
                 <li>• Liberação automática</li>
-                <li>• Confirmação em até 10 minutos</li>
+                <li>• Confirmação imediata do pagamento</li>
             </ul>
 
             {{-- ALERTA WHATSAPP --}}
@@ -97,7 +108,7 @@
                 <p class="text-sm text-gray-700">
                     É preciso ter acesso ao <strong>WhatsApp do número cadastrado</strong>:
                     a InfinitePay envia um <strong>código de confirmação</strong> para ele.
-                    Sem acesso, use o <strong>Mercado Livre (Pix)</strong>.
+                    @if($exibeMercadoPago)Sem acesso, use o <strong>Mercado Livre (Pix)</strong>.@endif
                 </p>
 
             </div>
@@ -108,6 +119,7 @@
             </a>
 
         </div>
+        @endif
 
     </div>
 
