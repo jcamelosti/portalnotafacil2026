@@ -45,7 +45,7 @@ class SolicitarCreditoController extends Controller
     }
 
     //infinite pay
-    /*public function store(Request $request){
+    public function store(Request $request){
         $data = $request->all();
         $valorVenda = (float)str_replace(',', '.', str_replace('.', '', $data['valor_credito']));
         $empresa = Empresa::where('user_id', Auth::user()->id)->first();
@@ -97,10 +97,10 @@ class SolicitarCreditoController extends Controller
             'customer' => [
                 'name' => $cliente->razao_social,
                 'email' => auth()->user()->email,
-                'phone_number' => '+55'. $cliente->telefone1
+                'phone_number' => '+'. auth()->user()->whatsapp
             ],
-            'redirect_url' => "https://nfse-nacional.portalnotafacil.com.br/c/pagamento-realizado",
-            'webhook_url'=> 'https://nfse-nacional.portalnotafacil.com.br/webhook/infinitepay/capture',
+            'redirect_url' => rtrim(config('app.url'), '/') . '/c/pagamento-realizado',
+            'webhook_url'=> rtrim(config('app.url'), '/') . '/webhook/infinitepay/capture',
             'address' => [
                 "cep" => $cliente->cep,
                 "street"=> $cliente->endereco,
@@ -111,14 +111,16 @@ class SolicitarCreditoController extends Controller
             "order_nsu" => $fatura->num_doc,
         ];
 
+        dd($dados);
+
         $response = Http::asJson()->post($url, $dados);
         $result = $response->json();
         
         return redirect()->away($result['url']);
-    }*/
+    }
 
     //Pagamento de Inserção de Crédito via Mercado Pago
-    public function store(Request $request){
+    /*public function store(Request $request){
         $data = $request->all();
         $valorVenda = (float)str_replace(',', '.', str_replace('.', '', $data['valor_credito']));
         
@@ -165,68 +167,6 @@ class SolicitarCreditoController extends Controller
                 'descricao' => 'Ref. Licença de Uso Sistema Emissor Notas Fiscais'
             ]);
         }
-
-        /*
-        //PIX DINAMICO
-        $sendData = [
-            'IsSandbox' => false,
-            'Application' => 'Portal Nota Fácil',
-            'Vendor' => 'Portal Nota Fácil',
-            'PaymentMethod' => '6',
-            "Reference"     => $fatura->num_doc,
-            "CallbackUrl"   => 'https://emissor.portalnotafacil.com.br/retorno/safe2pay',
-            'Customer' => [
-                'Name' => ucwords(strtolower(Auth::user()->name)),
-                'Identity' => preg_replace('/[^0-9]/', '', $cliente->cpf_cnpj),
-                'Phone' => preg_replace('/[^0-9]/', '', $cliente->telefone1),
-                'Email' => Auth::user()->email,
-                'Address' =>
-                   [
-                        'ZipCode' => preg_replace('/[^0-9]/', '', $cliente->cep),
-                        'Street' => $cliente->endereco,
-                        'Number' => $cliente->numero,
-                        'Complement' => $cliente->complemento,
-                        'District' => $cliente->bairro,
-                        'CityName' => $cliente->cidade()->first()->municipio,
-                        'StateInitials' => $cliente->cidade()->first()->estado()->first()->sigla,
-                        'CountryName' => 'Brasil',//Fixo
-                    ],
-            ],
-            'Products' => [
-                [
-                    'Code' => '9999',
-                    'Description' => 'Crédito Avulso - Portal Nota Fácil',
-                    'UnitPrice' => number_format($valorVenda, 2),
-                    'Quantity' => 1,
-                ],
-            ],
-        ];
-
-        $pix = json_encode($sendData);
-        $opts = array(
-            'http'=>array(
-                'method'=>"POST",
-                'header'=>"X-API-KEY: 81A153D2CF054DB3B67906F533A1BC58\r\n" .
-                    "Content-type: application/json\r\n",
-                'content'=> $pix
-            )
-        );
-        $context = stream_context_create($opts);
-        $result = file_get_contents('https://payment.safe2pay.com.br/v2/Payment', false, $context);
-
-        if ($result === FALSE) {
-            session()->flash('danger', 'Não foi possível Gerar o PIX.');
-            return redirect()->route('dashboard.cliente');
-        }
-        $retorno = json_decode($result);
-
-        $fatura->transacao_id = $retorno->ResponseDetail->IdTransaction;
-        $fatura->safe2pay_pix_data = json_encode($retorno);
-        $fatura->save();
-
-        //Utilitarios::sendMessage('Cliente Portal Nota Fácil ' . Auth::user()->name . ' Solicitou Crédito de R$' . number_format($data['valor_credito'], 2, ',', '.'));
-        $naoMostra = false;
-        return view('licenciamento.chave_pix', compact('retorno', 'fatura', 'naoMostra'));*/
         
         try{
             $dados = [
@@ -282,7 +222,7 @@ class SolicitarCreditoController extends Controller
             session()->flash('danger', 'Não foi possível gerar a Chave PIX. Tente Novamente');
             return redirect()->route('area-cliente');
         }
-    }
+    }*/
 
     /*
         Cobrança via PIX MercadoPago
