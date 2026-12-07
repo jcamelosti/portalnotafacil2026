@@ -301,7 +301,13 @@ class EmpresasController extends Controller
     {
         $dados = $request->all();
         
-        $empresa = $this->empresaModel->find($id); 
+        $empresa = $this->empresaModel->find($id);
+
+        if (array_key_exists('gateway_pagamento', $dados)
+            && !array_key_exists($dados['gateway_pagamento'], Empresa::getGatewaysPagamento())) {
+            $dados['gateway_pagamento'] = Empresa::GATEWAY_PADRAO;
+        }
+
         if($dados['is_optante_simples_nac'] == 1){
             $dados['op_simp_nac'] = 3;
             $dados['regime_tributario'] = 'simples';

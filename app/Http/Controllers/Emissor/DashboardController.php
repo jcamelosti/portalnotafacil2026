@@ -204,6 +204,18 @@ class DashboardController extends Controller
             }
         }
 
+        // Várias empresas: quantas não possuem licença válida (mesmo critério do caso de empresa única)
+        $qtdEmpresasLicencaVencida = 0;
+        if ($empresas->count() > 1) {
+            $idsEmpresas = $empresas->pluck('id');
+            $idsComLicencaValida = License::whereIn('empresa_id', $idsEmpresas)
+                ->whereDate('validate', '>=', Carbon::today())
+                ->distinct()
+                ->pluck('empresa_id');
+
+            $qtdEmpresasLicencaVencida = $idsEmpresas->diff($idsComLicencaValida)->count();
+        }
+
         /*$dados_faturamento = auth()->user()->cliente?->cpf_cnpj;
         if (
             !$dados_faturamento ||
@@ -250,6 +262,7 @@ class DashboardController extends Controller
             'diasVencimentoCertificado' => $diasVencimentoCertificado,
             'credito' => $credito,
             'temLicencaValida' => $temLicencaValida,
+            'qtdEmpresasLicencaVencida' => $qtdEmpresasLicencaVencida,
             'license' => $license,
             'empresa' => $empresas->first(),
             'quantCompartilhamentosSolicitados' => $liberarCompartilhamentoEmpresa,

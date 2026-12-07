@@ -57,7 +57,7 @@
                         </a>
                     </div>
                 @endif
-            @else
+            @elseif($qtdEmpresasLicencaVencida > 0)
                 <div class="flex flex-col gap-4 p-4 mb-6 border rounded-xl sm:flex-row sm:items-center sm:p-5"
                      style="background-color: #fffbeb; border-color: #fde68a;">
                     <div class="flex items-center justify-center flex-shrink-0 w-10 h-10 rounded-lg"

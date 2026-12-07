@@ -660,6 +660,21 @@ class NotaController extends Controller
             }
         }
         
+        // Troca de tomador na duplicação (?tomador_id=): só tomadores disponíveis para a empresa selecionada
+        $tomadorTroca = (int) request()->query('tomador_id');
+        if ($tomadorTroca > 0) {
+            $permitido = $this->tomadorModel
+                ->disponivelParaEmpresa(Session::get('empresa_selecionada'))
+                ->whereKey($tomadorTroca)
+                ->exists();
+
+            if ($permitido) {
+                $nota['tomador_id'] = $tomadorTroca;
+            } else {
+                session()->now('danger', 'Tomador inválido para a empresa selecionada. Mantido o tomador da nota original.');
+            }
+        }
+
         //recriando os itens na tela preenchidos
         $tomador = $this->tomadorModel->find($nota['tomador_id']);
         $empresa = $this->empresaModel->with(['atividadesEmpresa'])

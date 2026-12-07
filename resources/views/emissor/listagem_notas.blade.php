@@ -19,37 +19,38 @@
 
 <div class="w-full px-4 py-6 sm:px-6 lg:px-8 space-y-5">
 
-    {{-- CABEÇALHO --}}
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between">
-        <div>
+    {{-- Cabeçalho --}}
+    <div class="flex flex-wrap items-start justify-between">
+        <div class="mb-3 mr-4">
             <h1 class="text-2xl font-bold text-gray-800">Notas Fiscais de Serviço</h1>
             <p class="mt-1 text-sm text-gray-500">Notas emitidas de {{ $periodo }}</p>
         </div>
-
-        <div class="flex flex-wrap items-center mt-4 md:mt-0">
+        <div class="flex flex-wrap items-center">
             @if ($ehIssnet)
                 <a href="{{ route('nfse.consultar-servicos-prestados') }}"
-                   class="inline-flex items-center px-4 py-2 mr-2 mb-2 md:mb-0 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                   class="inline-flex items-center px-4 py-2 mb-2 mr-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg>
                     Sincronizar serviços prestados
                 </a>
             @else
                 <a href="{{ route('servicos-tomados.index') }}"
-                   class="inline-flex items-center px-4 py-2 mr-2 mb-2 md:mb-0 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                   class="inline-flex items-center px-4 py-2 mb-2 mr-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
                     Consultar emitidas/tomadas
                 </a>
             @endif
             <a href="{{ route('tomadores.selecionar-tomador') }}"
-               class="inline-flex items-center px-4 py-2 mb-2 md:mb-0 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-md hover:bg-blue-700">
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+               class="inline-flex items-center px-4 py-2 mb-2 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-md hover:bg-blue-700">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
                 Emitir NFS-e
             </a>
         </div>
     </div>
 
-    {{-- INDICADORES --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    @include('components.mensagens')
+
+    {{-- Indicadores (período filtrado) --}}
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         @foreach ($indicadores as $ind)
             <div class="flex items-center p-4 bg-white rounded-lg shadow-xs">
                 <div class="flex-shrink-0 p-3 mr-4 rounded-full {{ $ind['cor'] }}">
@@ -63,53 +64,54 @@
         @endforeach
     </div>
 
-    @include('components.mensagens')
-
-    {{-- FILTROS --}}
+    {{-- Pesquisa --}}
     <div class="bg-white rounded-lg shadow-xs">
         <form method="GET" action="{{ route('nota.index') }}" class="p-4">
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-                <label class="block text-sm md:col-span-6">
-                    <span class="text-gray-700">Tomador</span>
+            <div class="grid md:grid-cols-12 gap-4 items-end">
+                <div class="md:col-span-6">
+                    <label class="block text-sm font-medium text-gray-700" for="tomador_filtro">Tomador</label>
                     <select id="tomador_filtro" name="tomador_id" placeholder="Todos os tomadores — busque por CNPJ/CPF ou razão social" class="mt-1 w-full text-sm">
                         @if ($temTomador)
                             <option value="{{ $tomadorSelecionado }}" selected>{{ $tomadoresList[$tomadorSelecionado] }}</option>
                         @endif
                     </select>
-                </label>
-
+                </div>
                 <label class="block text-sm md:col-span-2">
-                    <span class="text-gray-700">De</span>
+                    <span class="font-medium text-gray-700">De</span>
                     <input type="date" name="data_inicio" value="{{ $data['data_inicio'] }}"
                            class="block w-full mt-1 text-sm form-input focus:border-blue-400 focus:outline-none focus:shadow-outline-blue">
                 </label>
-
                 <label class="block text-sm md:col-span-2">
-                    <span class="text-gray-700">Até</span>
+                    <span class="font-medium text-gray-700">Até</span>
                     <input type="date" name="data_fim" value="{{ $data['data_fim'] }}"
                            class="block w-full mt-1 text-sm form-input focus:border-blue-400 focus:outline-none focus:shadow-outline-blue">
                 </label>
-
-                <div class="flex items-end md:col-span-2">
+                <div class="flex md:col-span-2">
                     <button type="submit"
-                            class="w-full inline-flex items-center justify-center px-4 py-2 rounded-lg bg-gray-800 text-white text-sm font-semibold hover:bg-gray-900 transition">
-                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                            class="inline-flex items-center justify-center flex-1 px-4 py-2 rounded-lg bg-gray-800 text-sm font-semibold text-white hover:bg-gray-900">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                         Pesquisar
                     </button>
                 </div>
             </div>
-            <div class="flex flex-wrap items-center justify-between mt-2">
-                <p class="text-xs text-gray-400">Período máximo de 30 dias. Sem datas, são exibidos os últimos 30 dias.</p>
+            <div class="flex flex-wrap items-center justify-between mt-3">
+                <p class="text-xs text-gray-500">Período máximo de 30 dias. Sem datas, são exibidos os últimos 30 dias.</p>
                 @if (request()->hasAny(['tomador_id', 'data_inicio', 'data_fim']))
-                    <a href="{{ route('nota.index') }}" class="text-sm text-gray-500 hover:text-gray-700 hover:underline">Limpar filtros</a>
+                    <a href="{{ route('nota.index') }}"
+                       class="inline-flex items-center justify-center px-4 py-1 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        Limpar
+                    </a>
                 @endif
             </div>
         </form>
     </div>
 
-    {{-- LISTAGEM --}}
+    {{-- Listagem --}}
     <div class="bg-white rounded-lg shadow-xs overflow-hidden">
         @if ($notas->count())
+            <div class="px-5 py-3 border-b text-sm text-gray-500">
+                {{ $notas->total() }} {{ $notas->total() === 1 ? 'nota encontrada' : 'notas encontradas' }}
+            </div>
             <div class="w-full overflow-x-auto">
                 <table class="w-full whitespace-no-wrap">
                     <thead>
@@ -127,11 +129,14 @@
                             @php
                                 $cancelada = (string) $nota->cancelada !== '0';
                                 $provedor = optional($nota->empresa)->sigla_provedor;
+                                $nomeTomador = optional($nota->tomador)->razao_social;
                             @endphp
-                            <tr class="{{ $cancelada ? 'bg-red-50' : '' }}">
-                                <td class="px-5 py-3 font-semibold text-gray-800">{{ $nota->num_nfse ?: '—' }}</td>
+                            <tr class="{{ $cancelada ? 'bg-red-50' : 'hover:bg-gray-50' }}">
                                 <td class="px-5 py-3">
-                                    <span class="font-semibold" title="{{ optional($nota->tomador)->razao_social }}">{{ Str::limit(optional($nota->tomador)->razao_social ?? '—', 32, '...') }}</span>
+                                    <a href="{{ route('notas.show', $nota->id) }}" class="font-semibold text-gray-800 hover:text-blue-700">{{ $nota->num_nfse ?: '—' }}</a>
+                                </td>
+                                <td class="px-5 py-3">
+                                    <span class="block font-semibold text-gray-800 truncate" style="max-width: 16rem;" title="{{ $nomeTomador }}">{{ $nomeTomador ?? '—' }}</span>
                                     <span class="block text-xs text-gray-500">{{ !empty(optional($nota->tomador)->cpf_cnpj) ? $nota->tomador->cpf_cnpj_fmt : '—' }}</span>
                                 </td>
                                 <td class="px-5 py-3">
@@ -152,47 +157,60 @@
                                         </span>
                                     @endif
                                 </td>
-                                <td class="px-5 py-3 text-right">
-                                    <a href="{{ route('notas.show', $nota->id) }}"
-                                       class="inline-flex items-center px-3 py-1 rounded-md border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50">Visualizar</a>
-                                    <a href="{{ route('nfse.danfse.pdf', $nota->id) }}" target="_blank" rel="noopener"
-                                       class="inline-flex items-center px-3 py-1 rounded-md bg-green-600 text-xs font-semibold text-white hover:bg-green-700">PDF</a>
-                                    <a href="{{ route('notas.visualizar-xml', $nota->id) }}"
-                                       class="inline-flex items-center px-3 py-1 rounded-md bg-teal-600 text-xs font-semibold text-white hover:bg-teal-700">XML</a>
-                                    @if (!empty($nota->dados_emissao))
-                                        <a href="{{ route('notas.duplicar', base64_encode($nota->id)) }}"
-                                           class="inline-flex items-center px-3 py-1 rounded-md bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700">Duplicar</a>
-                                    @endif
-
-                                    @unless ($cancelada)
-                                        @if ($nota->can_cancel && $provedor == 'nacional')
-                                            <a href="{{ route('notas.adn-cancelar', $nota->id) }}"
-                                               class="inline-flex items-center px-3 py-1 rounded-md border border-red-600 text-xs font-semibold text-red-700 hover:bg-red-50">Cancelar</a>
-                                        @elseif ($nota->can_cancel && $provedor == 'issnet')
-                                            <span class="inline-flex items-center px-3 py-1 text-xs text-gray-400" style="cursor: help;" title="Esta nota só pode ser cancelada diretamente no portal ISSNET">Cancelar no ISSNET</span>
-                                        @else
-                                            <span class="inline-flex items-center px-3 py-1 text-xs text-gray-400" style="cursor: help;" title="Cancelamento indisponível para esta nota">Sem cancelamento</span>
+                                <td class="px-5 py-3">
+                                    <div class="flex items-center justify-end">
+                                        <a href="{{ route('notas.show', $nota->id) }}"
+                                           class="inline-flex items-center px-3 py-1 rounded-md border border-gray-300 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                                            Visualizar
+                                        </a>
+                                        <a href="{{ route('nfse.danfse.pdf', $nota->id) }}" target="_blank" rel="noopener"
+                                           class="inline-flex items-center px-3 py-1 ml-1 rounded-md bg-green-600 text-xs font-semibold text-white hover:bg-green-700">
+                                            PDF
+                                        </a>
+                                        <a href="{{ route('notas.visualizar-xml', $nota->id) }}"
+                                           class="inline-flex items-center px-3 py-1 ml-1 rounded-md bg-teal-600 text-xs font-semibold text-white hover:bg-teal-700">
+                                            XML
+                                        </a>
+                                        @if (!empty($nota->dados_emissao))
+                                            <a href="{{ route('notas.duplicar', base64_encode($nota->id)) }}"
+                                               class="inline-flex items-center px-3 py-1 ml-1 rounded-md bg-blue-600 text-xs font-semibold text-white hover:bg-blue-700">
+                                                Duplicar
+                                            </a>
                                         @endif
-                                    @endunless
+
+                                        @unless ($cancelada)
+                                            @if ($nota->can_cancel && $provedor == 'nacional')
+                                                <a href="{{ route('notas.adn-cancelar', $nota->id) }}"
+                                                   class="inline-flex items-center px-3 py-1 ml-1 rounded-md border border-red-600 bg-white text-xs font-semibold text-red-600 hover:bg-red-600 hover:text-white transition">
+                                                    Cancelar
+                                                </a>
+                                            @elseif ($nota->can_cancel && $provedor == 'issnet')
+                                                <span class="inline-flex items-center px-3 py-1 ml-1 text-xs text-gray-500" style="cursor: help;" title="Esta nota só pode ser cancelada diretamente no portal ISSNET">Cancelar no ISSNET</span>
+                                            @else
+                                                <span class="inline-flex items-center px-3 py-1 ml-1 text-xs text-gray-500" style="cursor: help;" title="Cancelamento indisponível para esta nota">Sem cancelamento</span>
+                                            @endif
+                                        @endunless
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
-
-            <div class="px-5">
-                {!! $notas->links('pagination') !!}
-            </div>
+            @if ($notas->hasPages())
+                <div class="px-5 py-3 border-t">
+                    {!! $notas->links('pagination') !!}
+                </div>
+            @endif
         @else
-            <div class="flex flex-col items-center justify-center px-4 py-16 text-center">
+            <div class="flex flex-col items-center justify-center py-16 px-4 text-center">
                 <div class="p-4 mb-4 rounded-full bg-gray-100 text-gray-400">
                     <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
                 </div>
-                <p class="text-base font-semibold text-gray-700">Nenhuma nota encontrada</p>
-                <p class="mt-1 text-sm text-gray-500">Não há notas emitidas de {{ $periodo }}{{ $temTomador ? ' para o tomador selecionado' : '' }}.</p>
+                <h3 class="text-base font-semibold text-gray-800">Nenhuma nota encontrada</h3>
+                <p class="mt-1 max-w-md text-sm text-gray-500">Não há notas emitidas de {{ $periodo }}{{ $temTomador ? ' para o tomador selecionado' : '' }}.</p>
                 <a href="{{ route('tomadores.selecionar-tomador') }}"
-                   class="mt-4 inline-flex items-center px-5 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
+                   class="inline-flex items-center px-4 py-2 mt-5 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-md hover:bg-blue-700">
                     Emitir NFS-e
                 </a>
             </div>

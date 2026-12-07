@@ -59,8 +59,29 @@ class Empresa extends Model
         'focunfe_token_prd',
         'is_mei',
         'is_optante_simples_nac',
-        'disparar_email_tomador'
+        'disparar_email_tomador',
+        'gateway_pagamento'
     ];
+
+    // Gateways exibidos na tela de pagamento da licença (licenciamento.payment_method)
+    public const GATEWAY_PADRAO = 'infinitepay';
+
+    public static function getGatewaysPagamento(){
+        return [
+            'infinitepay' => 'InfinitePay',
+            'mercadopago' => 'Mercado Pago',
+            'ambos' => 'Ambos',
+        ];
+    }
+
+    public function exibeGateway(string $gateway): bool
+    {
+        $configurado = array_key_exists($this->gateway_pagamento, self::getGatewaysPagamento())
+            ? $this->gateway_pagamento
+            : self::GATEWAY_PADRAO;
+
+        return $configurado === 'ambos' || $configurado === $gateway;
+    }
 
     /*public function getCepAttribute($value)
     {

@@ -9,6 +9,7 @@ use App\Models\Empresa;
 use App\Models\EmpresaAtividade;
 use App\Models\EmpresaCompartilhada;
 use App\Models\License;
+use App\Models\LicenseLog;
 use App\Models\Municipio;
 use App\Models\Nbs;
 use App\Models\Uf;
@@ -287,10 +288,29 @@ class EmpresasController extends Controller
         //$this->saveOrUpdateFocuNfe($empresa);
 
         if ($empresa->id != null) {
-            License::create([
+            // Usuário no período de teste: licença liberada por 48h a partir do cadastro da empresa.
+            // `validate` é DATE: vale até o fim do dia em que completam as 48h.
+            $licencaTeste = auth()->user()->emPeriodoTeste();
+
+            $licenca = License::create([
                 'empresa_id' => $empresa->id,
-                'validate' => Carbon::now()->subDay(1)->format('Y-m-d')
+                'validate' => $licencaTeste
+                    ? Carbon::now()->addHours(\App\Models\User::PERIODO_TESTE_HORAS)->format('Y-m-d')
+                    : Carbon::now()->subDay(1)->format('Y-m-d')
             ]);
+
+            if ($licencaTeste) {
+                LicenseLog::create([
+                    'license_id' => $licenca->id,
+                    'empresa_id' => $empresa->id,
+                    'user_id' => null, // liberação automática do sistema
+                    'validate_anterior' => null,
+                    'validate_nova' => $licenca->validate,
+                    'plano_anterior_id' => $empresa->plano_id,
+                    'plano_novo_id' => $empresa->plano_id,
+                    'observacao' => 'Licença de teste de ' . \App\Models\User::PERIODO_TESTE_HORAS . 'h liberada automaticamente no cadastro da empresa.',
+                ]);
+            }
 
             try {
                 $this->openCnpjService->sincronizarCnaes($empresa);
@@ -304,7 +324,8 @@ class EmpresasController extends Controller
 
             Utilitarios::sendMessage('Nova empresa cadastrada: ' . $empresa->razao_social . ' - CNPJ: ' . $empresa->cpf_cnpj . ' - Usuário: ' . auth()->user()->id . '  ' .auth()->user()->name . ' - WhatsApp: ' . (auth()->user()->whatsapp ?: 'não informado'));
 
-            session()->flash('message', 'Empresa cadastrada com sucesso. Agora fale com o suporte para configurarmos a emissão de notas fiscais.');
+            session()->flash('message', 'Empresa cadastrada com sucesso. Agora fale com o suporte para configurarmos a emissão de notas fiscais.'
+                . ($licencaTeste ? ' Licença de teste liberada até ' . Carbon::parse($licenca->validate)->format('d/m/Y') . '.' : ''));
         } else {
             session()->flash('message', 'Não foi possível adicionar a Empresa. Tente novamente');
             return redirect()->back();
@@ -536,8 +557,22 @@ class EmpresasController extends Controller
             }
 
             
+            // Lista para a tela: empresas acessíveis com a última validade de licença
+            // (mesma regra do POST: licença válida = validate >= hoje).
+            $empresas = $this->empresaModel
+                ->acessivelPor($userId)
+                ->select('empresas.id', 'empresas.user_id', 'empresas.razao_social', 'empresas.nome_fantasia', 'empresas.cpf_cnpj')
+                ->selectSub(function ($sub) {
+                    $sub->from('licenses')
+                        ->selectRaw('MAX(validate)')
+                        ->whereColumn('licenses.empresa_id', 'empresas.id');
+                }, 'validade_licenca')
+                ->orderBy('razao_social')
+                ->get();
+
             return view('empresas.selecionar_empresa',[
-                'empresasList' => $empresasList
+                'empresasList' => $empresasList,
+                'empresas' => $empresas,
             ]);
         }else{
             // Só aceita empresa própria ou compartilhada com autorização (antes aceitava qualquer ID).
@@ -720,6 +755,7 @@ class EmpresasController extends Controller
         $userId = Auth::user()->id;
         
         $solicitacoes = $this->empresaCompartilhadaModel
+            ->with(['empresa', 'responsavel'])
             ->where('solicitante_user_id', $userId)
             //->where('autorizado', 'N')
             ->orderBy('created_at', 'desc')->paginate();
@@ -755,7 +791,7 @@ class EmpresasController extends Controller
                     'proprietario_user_id' => $empresaSolicitada->user_id,
                 ]);
 
-                session()->flash('sucess', 'Solicitação realizada com sucesso. Aguarde o usuário responsável pela empresa efetuar a liberação.');    
+                session()->flash('success', 'Solicitação realizada com sucesso. Aguarde o usuário responsável pela empresa efetuar a liberação.');    
             }else{
                 session()->flash('info', 'Você já solicitou acesso a esta empresa, verifique os status da liberação com o Usuário Responsável.');    
             }
@@ -770,6 +806,7 @@ class EmpresasController extends Controller
         $userId = Auth::user()->id;
         
         $solicitacoes = $this->empresaCompartilhadaModel
+            ->with(['empresa', 'solicitante'])
             ->where('proprietario_user_id', $userId)
             //->where('autorizado', 'N')
             ->orderBy('created_at', 'desc')->paginate();

@@ -282,6 +282,11 @@
                 {!! Form::select('plano_id', $planos, $empresa->plano_id, ['id' => 'plano_id', 'required', 'class' => $sel]) !!}
                 @error('plano_id')<span class="mt-1 block text-xs text-red-600">{{ $message }}</span>@enderror
             </div>
+            <div>
+                <label for="gateway_pagamento" class="block text-sm font-medium text-gray-700">Gateway de pagamento <span class="text-red-600">*</span></label>
+                {!! Form::select('gateway_pagamento', \App\Models\Empresa::getGatewaysPagamento(), $empresa->gateway_pagamento ?: \App\Models\Empresa::GATEWAY_PADRAO, ['id' => 'gateway_pagamento', 'required', 'class' => $sel]) !!}
+                @error('gateway_pagamento')<span class="mt-1 block text-xs text-red-600">{{ $message }}</span>@enderror
+            </div>
         </section>
 
         <section class="bg-white rounded-lg shadow-xs px-5 py-5" x-data="{ enviando: false }" x-init="$el.closest('form').addEventListener('submit', () => enviando = true)">
