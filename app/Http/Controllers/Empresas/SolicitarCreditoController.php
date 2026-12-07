@@ -111,8 +111,6 @@ class SolicitarCreditoController extends Controller
             "order_nsu" => $fatura->num_doc,
         ];
 
-        dd($dados);
-
         $response = Http::asJson()->post($url, $dados);
         $result = $response->json();
         
