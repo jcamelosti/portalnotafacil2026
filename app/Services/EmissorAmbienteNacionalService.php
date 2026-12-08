@@ -281,6 +281,14 @@ class EmissorAmbienteNacionalService
         
         $dados = new DPSDataSnDTO(
             ambiente: $empresa->ambiente_emissao == 'HOMOLOGACAO' ? 2 : 1,
+            /*dataEmissao: Carbon::parse(
+                $dados['data_competencia'],
+                'America/Sao_Paulo'
+            )
+                ->setTimeFromTimeString(
+                    Carbon::now('America/Sao_Paulo')->format('H:i:s')
+                )
+                ->format('Y-m-d\TH:i:sP'),*/
             dataEmissao: Carbon::parse(
                 $dados['data_competencia'],
                 'America/Sao_Paulo'
@@ -288,6 +296,7 @@ class EmissorAmbienteNacionalService
                 ->setTimeFromTimeString(
                     Carbon::now('America/Sao_Paulo')->format('H:i:s')
                 )
+                ->subSeconds(60)
                 ->format('Y-m-d\TH:i:sP'),
             serie: $empresa->serie_dps,
             numDps: $numeroProximoDPS,

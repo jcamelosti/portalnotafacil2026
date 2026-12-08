@@ -1,6 +1,7 @@
 <?php
 namespace JCamelo\NfseNacionalLib\Factories;
 
+use JCamelo\NfseNacionalLib\Providers\FiorilliProvider;
 use JCamelo\NfseNacionalLib\Providers\ISSNetProvider;
 
 class NFSeProviderFactory

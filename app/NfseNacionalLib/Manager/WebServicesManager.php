@@ -14,7 +14,12 @@ class WebServicesManager
         $empresa = Empresa::findOrFail($empresaId);
         $endpoint = EndPoint::where('codigo_municipio', $empresa->cidade_id)
             ->first();
-            
+
+        // Sem endpoint, o acesso a ->url_endpoint abaixo virava um erro PHP genérico
+        if ($endpoint === null) {
+            throw new \DomainException('O município da empresa não possui endpoint de emissão cadastrado (Admin > Endpoints de Emissão).');
+        }
+
         if ($empresa->ambiente_emissao === 'PRODUCAO') {
             $url = $endpoint->url_endpoint;
         } else {
