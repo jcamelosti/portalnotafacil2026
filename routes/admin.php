@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CodTribMunCodTribNacController;
 use App\Http\Controllers\Admin\EmpresaAtividadeController;
 use App\Http\Controllers\Admin\EmpresaCnaeController;
 use App\Http\Controllers\Admin\EmpresasController;
+use App\Http\Controllers\Admin\EndPointController;
 use App\Http\Controllers\Admin\FaturaController;
 use App\Http\Controllers\Admin\LicencaController;
 use App\Http\Controllers\Admin\MigracaoController;
@@ -104,6 +105,8 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca']],
         Route::resource('planos.variacoes', PlanoVariacaoController::class)
             ->except(['index', 'show'])
             ->parameters(['variacoes' => 'variacao']);
+        // Endpoints de emissão por município; sem exclusão (o registro libera o município no cadastro de empresa)
+        Route::resource('endpoints', EndPointController::class)->except(['show', 'destroy']);
         // Rotas específicas de licenças ANTES do resource, para não serem capturadas por licencas/{empresa}
         Route::group(['prefix' => 'licencas', 'as'=>'licencas.'], function () {
             Route::get('/licenca/{id}', [LicencaController::class, 'licenca'])->name('licenca');

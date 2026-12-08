@@ -9,7 +9,7 @@ class NFSeProviderFactory
     {
         return match ($provider) {
             'issnet' => new ISSNetProvider(),
-            //'betha' => new BethaProvider(),
+            'fiorilli' => new FiorilliProvider(),
             default => throw new \Exception("Provedor não suportado"),
         };
     }

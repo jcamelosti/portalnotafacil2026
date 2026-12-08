@@ -419,8 +419,9 @@ class NotaController extends Controller
             $dados = $request->except('_token');
 
             $dados = $this->notaBO->tratarDados($dados);
+            $empresaSessao->sigla_provedor = 'fiorilli';
             
-            if( $empresaSessao->sigla_provedor == 'issnet' ){
+            if( $empresaSessao->sigla_provedor == 'issnet' ||  $empresaSessao->sigla_provedor == 'fiorilli'){
                 $retorno = $this->emissorService->emitir($dados);
             }elseif( $empresaSessao->sigla_provedor == 'nacional' ){
                 $retorno = $this->emissorAmbienteNacionalService->emitir($dados);

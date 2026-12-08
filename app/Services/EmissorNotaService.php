@@ -393,6 +393,8 @@ class EmissorNotaService
             tpEntGov: $dados['ddlTpEntGov'] ?? null,
             tpOper: $dados['ddlTpOper'] ?? null,
         );
+
+        
         
         //validar se houver erro voltar para tela de emissão
         $validacaoRet = $this->nfse->validarXml($empresa->sigla_provedor, $dataSN, $empresa->id);

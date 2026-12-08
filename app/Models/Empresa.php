@@ -270,6 +270,7 @@ class Empresa extends Model
         return [
             '' => 'Nenhum Provedor Selecionado',
             'issnet' => 'Nota Control - ISSNET',
+            'fiorilli' => 'Fiorilli',
             'nacional' => 'Ambiente Dados Nacional',
             'outros' => 'Outros Provedores',
         ];
