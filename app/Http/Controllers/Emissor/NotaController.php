@@ -421,7 +421,7 @@ class NotaController extends Controller
             $dados = $this->notaBO->tratarDados($dados);
             $empresaSessao->sigla_provedor = 'fiorilli';
             
-            if( $empresaSessao->sigla_provedor == 'issnet' ||  $empresaSessao->sigla_provedor == 'fiorilli'){
+            /*if( $empresaSessao->sigla_provedor == 'issnet' ||  $empresaSessao->sigla_provedor == 'fiorilli'){
                 $retorno = $this->emissorService->emitir($dados);
             }elseif( $empresaSessao->sigla_provedor == 'nacional' ){
                 $retorno = $this->emissorAmbienteNacionalService->emitir($dados);
@@ -435,10 +435,32 @@ class NotaController extends Controller
                     return redirect()->route('nota.index');
                 }
             }else{
+                dd('não implementado');
                 $servico = new GerarDadosNfseService;
                 $dados = $servico->gerarDados($dados);
                 $payload = $this->focuNfService->gerarPayload($empresaSessao, $dados);
                 $retorno = $this->focuNfService->enviar($empresaSessao, $payload);
+            }*/
+
+            //correção do if para ficar mais limpo e legível
+            if ($empresaSessao->sigla_provedor === 'nacional') {
+                $retorno = $this->emissorAmbienteNacionalService->emitir($dados);
+
+                if (isset($retorno['error']) && $retorno['error'] === true) {
+                    session()->flash('danger', $retorno['mensagem']);
+                    return back()->withInput();
+                }
+
+                session()->flash('success', $retorno['mensagem']);
+                return redirect()->route('nota.index');
+            } elseif ($empresaSessao->sigla_provedor === 'outros') {
+                dd('não implementado');
+                $servico = new GerarDadosNfseService;
+                $dados = $servico->gerarDados($dados);
+                $payload = $this->focuNfService->gerarPayload($empresaSessao, $dados);
+                $retorno = $this->focuNfService->enviar($empresaSessao, $payload);
+            } else {
+                $retorno = $this->emissorService->emitir($dados);
             }
             
             return redirect()->route('notas.show', $retorno['registro']->id);
