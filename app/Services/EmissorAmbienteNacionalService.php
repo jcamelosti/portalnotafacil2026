@@ -281,22 +281,14 @@ class EmissorAmbienteNacionalService
         
         $dados = new DPSDataSnDTO(
             ambiente: $empresa->ambiente_emissao == 'HOMOLOGACAO' ? 2 : 1,
-            /*dataEmissao: Carbon::parse(
+            dataEmissao:  Carbon::parse(
                 $dados['data_competencia'],
                 'America/Sao_Paulo'
             )
                 ->setTimeFromTimeString(
                     Carbon::now('America/Sao_Paulo')->format('H:i:s')
                 )
-                ->format('Y-m-d\TH:i:sP'),*/
-            dataEmissao: Carbon::parse(
-                $dados['data_competencia'],
-                'America/Sao_Paulo'
-            )
-                ->setTimeFromTimeString(
-                    Carbon::now('America/Sao_Paulo')->format('H:i:s')
-                )
-                ->subSeconds(60)
+                ->subMinutes(4)
                 ->format('Y-m-d\TH:i:sP'),
             serie: $empresa->serie_dps,
             numDps: $numeroProximoDPS,
@@ -542,7 +534,7 @@ class EmissorAmbienteNacionalService
         
         $std->infDPS = new \stdClass();
         $std->infDPS->tpAmb = $ambienteEmissao; // 1 - Produção, 2 - Homologação
-        $std->infDPS->dhEmi = now()->format('Y-m-d\TH:i:sP'); // "Data e hora da emissão da DPS. AAAA-MM-DDThh:mm:ssTZD"
+        $std->infDPS->dhEmi = $dados->dataEmissao; // "Data e hora da emissão da DPS. AAAA-MM-DDThh:mm:ssTZD"
         $std->infDPS->verAplic = 'PortalNotaFacil_V1.0';
         $std->infDPS->serie = $dados->serie;
         $std->infDPS->nDPS = $empresa->num_ultimo_dps + 1;//ver qual é o último número
