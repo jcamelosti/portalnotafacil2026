@@ -541,7 +541,7 @@ class EmissorAmbienteNacionalService
         $std->infDPS->dCompet = now()->format('Y-m-d'); //"Data de competência da prestação do serviço. Ano, Mês e Dia (AAAA-MM-DD)"
         $std->infDPS->tpEmit = 1; //Emitente da DPS: 1 - Prestador; 2 - Tomador; 3 - Intermediário;
         
-        //não informar para produção $std->infDPS->finnfse
+        //não informar para produção $std->infDPS->finnfse, isso só em homologação nesta posição
         if ((int) (getenv('LOCAL_ENV') ?: 0) === 1) {
             $std->infDPS->finnfse = 0; //Indicador da finalidade da emissão de NFS-e - 0 - NFS-e regular 1 - NFS-e de crédito 2 - NFS-e de débito
         }
@@ -686,9 +686,12 @@ class EmissorAmbienteNacionalService
         //campos ibs/cbs
         //dd($dados);
         $std->infDPS->ibscbs = new \stdClass();
+       
+        //em produção deve informar aqui
         if ((int) (getenv('LOCAL_ENV') ?: 0) === 0) {
             $std->infDPS->ibscbs->finNFSe = 0;
         }
+               
         $std->infDPS->ibscbs->indfinal = 0;
         $std->infDPS->ibscbs->cIndOp = $dados->cIndOp;
         $std->infDPS->ibscbs->indDest = 0;//0 – o destinatário é o próprio tomador/adquirente identificado na NFS-e (tomador = adquirente = destinatário);
@@ -744,11 +747,30 @@ class EmissorAmbienteNacionalService
 
         //dd($std->infDPS->ibscbs->valores);
         //Para ME/EPP o indicador de informação de valor total de tributos não pode ser informado.
-        $std->infDPS->valores->trib->totTrib = new \stdClass();
-        //$std->infDPS->valores->trib->totTrib->indTotTrib = 0;
 
-        $std->infDPS->valores->trib->totTrib->ptottribsn = $dados->percentualTotalTributos;
-        
+        //se for do simples pode enviar, outro regime não envia isso
+        if($empresa->op_simp_nac != 1){
+            $std->infDPS->valores->trib->totTrib = new \stdClass();
+            //$std->infDPS->valores->trib->totTrib->indTotTrib = 0;
+            $std->infDPS->valores->trib->totTrib->ptottribsn = $dados->percentualTotalTributos;
+        }else{
+            $std->infDPS->valores->trib->totTrib = new \stdClass();
+            //$std->infDPS->valores->trib->totTrib->indTotTrib = 0;
+            //$std->infDPS->valores->trib->totTrib->ptottribsn = $dados->percentualTotalTributos;
+            
+            if($dados->tipoInfoTributos == 1){
+                $std->infDPS->valores->trib->totTrib->pTotTrib= new \stdClass();
+                $std->infDPS->valores->trib->totTrib->pTotTrib->pTotTribFed = $dados->percentualTribFederal;
+                $std->infDPS->valores->trib->totTrib->pTotTrib->pTotTribEst = $dados->percentualTribEstadual;
+                $std->infDPS->valores->trib->totTrib->pTotTrib->pTotTribMun = $dados->percentualTribMunicipal;
+            }else{
+                $std->infDPS->valores->trib->totTrib->vTotTrib= new \stdClass();
+                $std->infDPS->valores->trib->totTrib->vTotTrib->vTotTribFed = $dados->valorTribFederal;
+                $std->infDPS->valores->trib->totTrib->vTotTrib->vTotTribEst = $dados->valorTribEstadual;
+                $std->infDPS->valores->trib->totTrib->vTotTrib->vTotTribMun = $dados->valorTribMunicipal;
+            }         
+        }
+
         return $std;
     }
 
