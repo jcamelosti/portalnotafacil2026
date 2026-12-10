@@ -6,7 +6,7 @@
     $rotaEmitir = $ehMei ? route('servicos-mei.novo') : route('tomadores.selecionar-tomador');
     $rotaConsultar = $ehMei ? route('servicos-mei.index') : route('nota.index');
     $mesAtual = ucfirst(now()->locale('pt_BR')->translatedFormat('F/Y'));
-
+    $ehIssnet = optional($empresa)->sigla_provedor == 'issnet';
     $iconeNota = '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/>';
 
     $indicadores = [
@@ -53,6 +53,19 @@
             </div>
 
             <div class="flex flex-wrap items-center mt-4 lg:mt-0">
+                @if ($ehIssnet)
+                    <a href="{{ route('nfse.consultar-servicos-prestados') }}"
+                    class="inline-flex items-center px-4 py-2 mb-2 mr-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg>
+                        Sincronizar serviços prestados
+                    </a>
+                @else
+                    <a href="{{ route('servicos-tomados.index') }}"
+                    class="inline-flex items-center px-4 py-2 mb-2 mr-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                        Consultar emitidas/tomadas
+                    </a>
+                @endif
                 <a href="{{ $rotaConsultar }}"
                    class="inline-flex items-center px-4 py-2 mr-2 mb-2 lg:mb-0 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
                     <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>

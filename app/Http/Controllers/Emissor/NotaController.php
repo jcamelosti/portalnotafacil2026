@@ -640,6 +640,16 @@ class NotaController extends Controller
             . ImportarServicosPrestadosJob::DIAS_RETROATIVOS
             . ' dias agendada. As notas aparecerão na listagem em alguns minutos.');
 
+        $urlAnterior = url()->previous();
+        $call_route = app('router')->getRoutes()
+                ->match(
+                    Request::create($urlAnterior)
+                )->uri();
+      
+        if($call_route === 'c/area-cliente'){
+            return redirect()->route('area-cliente');
+        }
+
         return redirect()->route('nota.index');
     }
 
