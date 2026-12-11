@@ -3,7 +3,13 @@ namespace App\Services;
 
 use App\Jobs\EnviarNfseEmailJob;
 use App\Models\Certificado;
+use App\Models\ClassificacaoTributaria;
+use App\Models\CstIbsCbs;
 use App\Models\Empresa;
+use App\Models\EmpresaAtividade;
+use App\Models\EmpresaNbs;
+use App\Models\EmpresaTributacao;
+use App\Models\IndOpIbsCbs;
 use App\Models\NotaEmitida;
 use App\Models\Tomador;
 use App\Utilitarios\Utilitarios;
@@ -27,12 +33,25 @@ class EmissorAmbienteNacionalService
     private NFSeService $nfse;
     private $empresaModel;
     private $tomadorModel;
+    private $indOperModel;
+    private $cstIbsCsbModel;
+    private $classificacaoTributariaModel;
     
-    public function __construct(NFSeService $nfse, Empresa $empresaModel, Tomador $tomadorModel)
+    public function __construct(
+        NFSeService $nfse, 
+        Empresa $empresaModel, 
+        Tomador $tomadorModel,
+        IndOpIbsCbs $indOperModel,
+        CstIbsCbs $cstIbsCsbModel,
+        ClassificacaoTributaria $classificacaoTributariaModel,
+    )
     {
         $this->nfse = $nfse;
         $this->empresaModel = $empresaModel;
         $this->tomadorModel = $tomadorModel;
+        $this->indOperModel = $indOperModel;
+        $this->cstIbsCsbModel = $cstIbsCsbModel;
+        $this->classificacaoTributariaModel = $classificacaoTributariaModel;
     }
 
     public function definirMunicipioIncidencia(
@@ -419,6 +438,27 @@ class EmissorAmbienteNacionalService
             $cert = \NFePHP\Common\Certificate::readPfx($content, $password);
             $tools = new \Hadder\NfseNacional\Tools($configJson, $cert);
 
+            $cstIbsCsb = $this->cstIbsCsbModel
+                ->where('codigo', $dados->cstIbsCbs)
+                ->firstOrFail();
+            $classificacaoTributaria = $this->classificacaoTributariaModel
+                ->where('cst_id', $cstIbsCsb->id)
+                ->where('codigo', $dados->cClassTrib)
+                ->firstOrFail();
+            $indicadoresOperacoes = $this->indOperModel
+                ->where('codigo', $dados->cIndOp)
+                ->firstOrFail();
+            $atividade = EmpresaAtividade::where('empresa_id', $empresa->id)
+                ->where('id', $empresa->empresa_atividade_id)
+                ->firstOrFail();
+            $empresaNbs = EmpresaNbs::where('empresa_id', $empresa->id)
+                ->where('codigo', $dados->codigoNbs)
+                ->whereHas('correlacaoTrib', function ($query) use ($empresa, $dados) {
+                    $query->where('empresa_id', $empresa->id)
+                        ->where('cTribNac', $dados->codigoTributacaoNacional);
+                })
+                ->firstOrFail();
+
             //gerar dps
             $std = $this->gerarDps($dados, $empresa);
             $dps = new \Hadder\NfseNacional\Dps($std);
@@ -468,6 +508,21 @@ class EmissorAmbienteNacionalService
                     'dados_emissao' => $dados_form_original,
                     'chave' => $response['chaveAcesso']
                 ]);
+
+                EmpresaTributacao::create(
+                    [
+                        'empresa_id' => $empresa->id,
+                        'cst_ibs_cbs_id' => $cstIbsCsb->id,
+                        'classificacao_tributaria_id' => $classificacaoTributaria->id,
+                        'c_trib_nac' => $dados->codigoTributacaoNacional,
+                        'c_trib_mun' => $atividade->codigo_atividade,
+                        'empresa_nbs_id' => $empresaNbs->id,
+                        'indicador_operacao_id' => $indicadoresOperacoes->id,
+                        'vigencia_inicio' => '2027-01-01',
+                        'vigencia_fim' => '2032-12-31',
+                        'ativo' => true,
+                    ]
+                );
 
                 //session()->flash('success', 'Nota Fiscal Emitida com Sucesso.');
 

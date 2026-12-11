@@ -174,6 +174,11 @@ class Empresa extends Model
         return $this->hasMany(EmpresaNbs::class, 'empresa_id', 'id');
     }
 
+    public function empresaTributacoes()
+    {
+        return $this->hasMany(EmpresaTributacao::class, 'empresa_id', 'id');
+    }
+
     /**
      * Itens de parametrização para emissão que ainda faltam na empresa.
      * Lista vazia = empresa configurada.

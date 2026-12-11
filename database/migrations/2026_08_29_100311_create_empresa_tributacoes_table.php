@@ -31,10 +31,19 @@ class CreateEmpresaTributacoesTable extends Migration
                 ->restrictOnDelete()
                 ->cascadeOnUpdate();
 
-            $table->string('c_ind_op', 1)->nullable();
-            $table->string('op_simp_nac', 1)->nullable();
-            $table->string('reg_ap_ibs_cbs_sn', 1)->nullable();
-            $table->string('c_atv_sn', 1)->nullable();
+            $table->string('c_trib_nac', 6)->nullable();
+            $table->string('c_trib_mun', 30)->nullable();
+
+            $table->foreignId('empresa_nbs_id')
+                ->constrained('empresa_nbs')
+                ->restrictOnDelete()
+                ->cascadeOnUpdate();
+
+            $table->foreignId('indicador_operacao_id')
+                ->nullable()
+                ->constrained('ind_op_ibs_cbs')
+                ->restrictOnDelete()
+                ->cascadeOnUpdate();
 
             $table->date('vigencia_inicio')->nullable();
             $table->date('vigencia_fim')->nullable();

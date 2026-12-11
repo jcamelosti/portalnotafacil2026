@@ -1,7 +1,13 @@
 <?php
 namespace App\Services;
 
+use App\Models\ClassificacaoTributaria;
+use App\Models\CstIbsCbs;
 use App\Models\Empresa;
+use App\Models\EmpresaAtividade;
+use App\Models\EmpresaNbs;
+use App\Models\EmpresaTributacao;
+use App\Models\IndOpIbsCbs;
 use App\Models\Municipio;
 use App\Models\NotaEmitida;
 use App\Models\Tomador;
@@ -26,12 +32,25 @@ class EmissorNotaService
     private NFSeService $nfse;
     private $empresaModel;
     private $tomadorModel;
+    private $indOperModel;
+    private $cstIbsCsbModel;
+    private $classificacaoTributariaModel;
     
-    public function __construct(NFSeService $nfse, Empresa $empresaModel, Tomador $tomadorModel)
+    public function __construct(
+        NFSeService $nfse,
+        Empresa $empresaModel,
+        Tomador $tomadorModel,
+        IndOpIbsCbs $indOperModel,
+        CstIbsCbs $cstIbsCsbModel,
+        ClassificacaoTributaria $classificacaoTributariaModel,
+    )
     {
         $this->nfse = $nfse;
         $this->empresaModel = $empresaModel;
         $this->tomadorModel = $tomadorModel;
+        $this->indOperModel = $indOperModel;
+        $this->cstIbsCsbModel = $cstIbsCsbModel;
+        $this->classificacaoTributariaModel = $classificacaoTributariaModel;
     }
 
     public function definirMunicipioIncidencia(
@@ -448,6 +467,27 @@ class EmissorNotaService
             }
         }
         
+        $cstIbsCsb = $this->cstIbsCsbModel
+            ->where('codigo', $dados['ddlSituacaoTributaria'])
+            ->firstOrFail();
+        $classificacaoTributaria = $this->classificacaoTributariaModel
+            ->where('cst_id', $cstIbsCsb->id)
+            ->where('codigo', $dados['ddlClassificacaoTributaria'])
+            ->firstOrFail();
+        $indicadoresOperacoes = $this->indOperModel
+            ->where('codigo', $dados['ddlIndicadorOperacao'])
+            ->firstOrFail();
+        $atividade = EmpresaAtividade::where('empresa_id', $empresa->id)
+            ->where('id', $empresa->empresa_atividade_id)
+            ->firstOrFail();
+        $empresaNbs = EmpresaNbs::where('empresa_id', $empresa->id)
+            ->where('codigo', $dados['nbs'])
+            ->whereHas('correlacaoTrib', function ($query) use ($empresa, $dados) {
+                $query->where('empresa_id', $empresa->id)
+                    ->where('cTribNac', $dados['cTribNac']);
+            })
+            ->firstOrFail();
+
         //Gerar NFSe
         $retorno = $this->nfse->gerarNfse($empresa->sigla_provedor, $dataSN, $empresa->id);
     
@@ -518,6 +558,22 @@ class EmissorNotaService
             'valor'      => $totalNfse,
             'dados_emissao' => $dados
         ]);
+
+
+        EmpresaTributacao::create(
+            [
+                'empresa_id' => $empresa->id,
+                'cst_ibs_cbs_id' => $cstIbsCsb->id,
+                'classificacao_tributaria_id' => $classificacaoTributaria->id,
+                'c_trib_nac' => $dados['cTribNac'],
+                'c_trib_mun' => $atividade->codigo_atividade,
+                'empresa_nbs_id' => $empresaNbs->id,
+                'indicador_operacao_id' => $indicadoresOperacoes->id,
+                'vigencia_inicio' => '2027-01-01',
+                'vigencia_fim' => '2032-12-31',
+                'ativo' => true,
+            ]
+        );
 
         Utilitarios::sendMessage('Nota Emitida por: '. $empresa->razao_social.'| Nota Número: ' . $nNfse . ' | DPS: ' . $nDps);
         
