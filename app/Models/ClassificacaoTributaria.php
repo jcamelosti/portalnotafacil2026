@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ClassificacaoTributaria extends Model
 {
@@ -36,6 +37,11 @@ class ClassificacaoTributaria extends Model
             CstIbsCbs::class,
             'cst_id'
         );
+    }
+
+    public function empresaTributacoes(): HasMany
+    {
+        return $this->hasMany(EmpresaTributacao::class, 'classificacao_tributaria_id');
     }
 
     /**

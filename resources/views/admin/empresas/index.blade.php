@@ -170,19 +170,21 @@
                                     @endif
                                 </td>
                                 <td class="px-5 py-3 text-right">
+                                    <div class="flex items-center justify-end whitespace-no-wrap">
                                     <a href="{{ route('admin.empresas.edit', $item->id) }}"
                                        class="inline-flex items-center px-3 py-1 rounded-md border border-gray-300 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50">
                                         <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
                                         Editar
                                     </a>
                                     <a href="{{ route('admin.licencas.licenca', $item->id) }}"
-                                       class="inline-flex items-center px-3 py-1 ml-1 rounded-md bg-green-600 text-xs font-semibold text-white hover:bg-green-700">
+                                       class="inline-flex items-center px-3 py-1 ml-1 rounded-md border border-transparent bg-green-600 text-xs font-semibold text-white hover:bg-green-700">
                                         Liberar licença
                                     </a>
                                     <a href="{{ route('admin.licencas.edit', $item->id) }}"
-                                       class="inline-flex items-center px-3 py-1 ml-1 rounded-md bg-indigo-600 text-xs font-semibold text-white hover:bg-indigo-700">
+                                       class="inline-flex items-center px-3 py-1 ml-1 rounded-md border border-transparent bg-indigo-600 text-xs font-semibold text-white hover:bg-indigo-700">
                                         Editar licença
                                     </a>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach

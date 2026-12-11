@@ -3,7 +3,13 @@ namespace App\Services;
 
 use App\Jobs\EnviarNfseEmailJob;
 use App\Models\Certificado;
+use App\Models\ClassificacaoTributaria;
+use App\Models\CstIbsCbs;
 use App\Models\Empresa;
+use App\Models\EmpresaAtividade;
+use App\Models\EmpresaNbs;
+use App\Models\EmpresaTributacao;
+use App\Models\IndOpIbsCbs;
 use App\Models\NotaEmitida;
 use App\Models\Tomador;
 use App\Utilitarios\Utilitarios;
@@ -27,12 +33,25 @@ class EmissorAmbienteNacionalService
     private NFSeService $nfse;
     private $empresaModel;
     private $tomadorModel;
+    private $indOperModel;
+    private $cstIbsCsbModel;
+    private $classificacaoTributariaModel;
     
-    public function __construct(NFSeService $nfse, Empresa $empresaModel, Tomador $tomadorModel)
+    public function __construct(
+        NFSeService $nfse, 
+        Empresa $empresaModel, 
+        Tomador $tomadorModel,
+        IndOpIbsCbs $indOperModel,
+        CstIbsCbs $cstIbsCsbModel,
+        ClassificacaoTributaria $classificacaoTributariaModel,
+    )
     {
         $this->nfse = $nfse;
         $this->empresaModel = $empresaModel;
         $this->tomadorModel = $tomadorModel;
+        $this->indOperModel = $indOperModel;
+        $this->cstIbsCsbModel = $cstIbsCsbModel;
+        $this->classificacaoTributariaModel = $classificacaoTributariaModel;
     }
 
     public function definirMunicipioIncidencia(
@@ -281,13 +300,14 @@ class EmissorAmbienteNacionalService
         
         $dados = new DPSDataSnDTO(
             ambiente: $empresa->ambiente_emissao == 'HOMOLOGACAO' ? 2 : 1,
-            dataEmissao: Carbon::parse(
+            dataEmissao:  Carbon::parse(
                 $dados['data_competencia'],
                 'America/Sao_Paulo'
             )
                 ->setTimeFromTimeString(
                     Carbon::now('America/Sao_Paulo')->format('H:i:s')
                 )
+                ->subMinutes(4)
                 ->format('Y-m-d\TH:i:sP'),
             serie: $empresa->serie_dps,
             numDps: $numeroProximoDPS,
@@ -418,6 +438,27 @@ class EmissorAmbienteNacionalService
             $cert = \NFePHP\Common\Certificate::readPfx($content, $password);
             $tools = new \Hadder\NfseNacional\Tools($configJson, $cert);
 
+            $cstIbsCsb = $this->cstIbsCsbModel
+                ->where('codigo', $dados->cstIbsCbs)
+                ->firstOrFail();
+            $classificacaoTributaria = $this->classificacaoTributariaModel
+                ->where('cst_id', $cstIbsCsb->id)
+                ->where('codigo', $dados->cClassTrib)
+                ->firstOrFail();
+            $indicadoresOperacoes = $this->indOperModel
+                ->where('codigo', $dados->cIndOp)
+                ->firstOrFail();
+            $atividade = EmpresaAtividade::where('empresa_id', $empresa->id)
+                ->where('id', $empresa->empresa_atividade_id)
+                ->firstOrFail();
+            $empresaNbs = EmpresaNbs::where('empresa_id', $empresa->id)
+                ->where('codigo', $dados->codigoNbs)
+                ->whereHas('correlacaoTrib', function ($query) use ($empresa, $dados) {
+                    $query->where('empresa_id', $empresa->id)
+                        ->where('cTribNac', $dados->codigoTributacaoNacional);
+                })
+                ->firstOrFail();
+
             //gerar dps
             $std = $this->gerarDps($dados, $empresa);
             $dps = new \Hadder\NfseNacional\Dps($std);
@@ -467,6 +508,21 @@ class EmissorAmbienteNacionalService
                     'dados_emissao' => $dados_form_original,
                     'chave' => $response['chaveAcesso']
                 ]);
+
+                EmpresaTributacao::create(
+                    [
+                        'empresa_id' => $empresa->id,
+                        'cst_ibs_cbs_id' => $cstIbsCsb->id,
+                        'classificacao_tributaria_id' => $classificacaoTributaria->id,
+                        'c_trib_nac' => $dados->codigoTributacaoNacional,
+                        'c_trib_mun' => $atividade->codigo_atividade,
+                        'empresa_nbs_id' => $empresaNbs->id,
+                        'indicador_operacao_id' => $indicadoresOperacoes->id,
+                        'vigencia_inicio' => '2027-01-01',
+                        'vigencia_fim' => '2032-12-31',
+                        'ativo' => true,
+                    ]
+                );
 
                 //session()->flash('success', 'Nota Fiscal Emitida com Sucesso.');
 
@@ -533,14 +589,14 @@ class EmissorAmbienteNacionalService
         
         $std->infDPS = new \stdClass();
         $std->infDPS->tpAmb = $ambienteEmissao; // 1 - Produção, 2 - Homologação
-        $std->infDPS->dhEmi = now()->format('Y-m-d\TH:i:sP'); // "Data e hora da emissão da DPS. AAAA-MM-DDThh:mm:ssTZD"
+        $std->infDPS->dhEmi = $dados->dataEmissao; // "Data e hora da emissão da DPS. AAAA-MM-DDThh:mm:ssTZD"
         $std->infDPS->verAplic = 'PortalNotaFacil_V1.0';
         $std->infDPS->serie = $dados->serie;
         $std->infDPS->nDPS = $empresa->num_ultimo_dps + 1;//ver qual é o último número
         $std->infDPS->dCompet = now()->format('Y-m-d'); //"Data de competência da prestação do serviço. Ano, Mês e Dia (AAAA-MM-DD)"
         $std->infDPS->tpEmit = 1; //Emitente da DPS: 1 - Prestador; 2 - Tomador; 3 - Intermediário;
         
-        //não informar para produção $std->infDPS->finnfse
+        //não informar para produção $std->infDPS->finnfse, isso só em homologação nesta posição
         if ((int) (getenv('LOCAL_ENV') ?: 0) === 1) {
             $std->infDPS->finnfse = 0; //Indicador da finalidade da emissão de NFS-e - 0 - NFS-e regular 1 - NFS-e de crédito 2 - NFS-e de débito
         }
@@ -685,9 +741,12 @@ class EmissorAmbienteNacionalService
         //campos ibs/cbs
         //dd($dados);
         $std->infDPS->ibscbs = new \stdClass();
+       
+        //em produção deve informar aqui
         if ((int) (getenv('LOCAL_ENV') ?: 0) === 0) {
             $std->infDPS->ibscbs->finNFSe = 0;
         }
+               
         $std->infDPS->ibscbs->indfinal = 0;
         $std->infDPS->ibscbs->cIndOp = $dados->cIndOp;
         $std->infDPS->ibscbs->indDest = 0;//0 – o destinatário é o próprio tomador/adquirente identificado na NFS-e (tomador = adquirente = destinatário);
@@ -743,11 +802,30 @@ class EmissorAmbienteNacionalService
 
         //dd($std->infDPS->ibscbs->valores);
         //Para ME/EPP o indicador de informação de valor total de tributos não pode ser informado.
-        $std->infDPS->valores->trib->totTrib = new \stdClass();
-        //$std->infDPS->valores->trib->totTrib->indTotTrib = 0;
 
-        $std->infDPS->valores->trib->totTrib->ptottribsn = $dados->percentualTotalTributos;
-        
+        //se for do simples pode enviar, outro regime não envia isso
+        if($empresa->op_simp_nac != 1){
+            $std->infDPS->valores->trib->totTrib = new \stdClass();
+            //$std->infDPS->valores->trib->totTrib->indTotTrib = 0;
+            $std->infDPS->valores->trib->totTrib->ptottribsn = $dados->percentualTotalTributos;
+        }else{
+            $std->infDPS->valores->trib->totTrib = new \stdClass();
+            //$std->infDPS->valores->trib->totTrib->indTotTrib = 0;
+            //$std->infDPS->valores->trib->totTrib->ptottribsn = $dados->percentualTotalTributos;
+            
+            if($dados->tipoInfoTributos == 1){
+                $std->infDPS->valores->trib->totTrib->pTotTrib= new \stdClass();
+                $std->infDPS->valores->trib->totTrib->pTotTrib->pTotTribFed = $dados->percentualTribFederal;
+                $std->infDPS->valores->trib->totTrib->pTotTrib->pTotTribEst = $dados->percentualTribEstadual;
+                $std->infDPS->valores->trib->totTrib->pTotTrib->pTotTribMun = $dados->percentualTribMunicipal;
+            }else{
+                $std->infDPS->valores->trib->totTrib->vTotTrib= new \stdClass();
+                $std->infDPS->valores->trib->totTrib->vTotTrib->vTotTribFed = $dados->valorTribFederal;
+                $std->infDPS->valores->trib->totTrib->vTotTrib->vTotTribEst = $dados->valorTribEstadual;
+                $std->infDPS->valores->trib->totTrib->vTotTrib->vTotTribMun = $dados->valorTribMunicipal;
+            }         
+        }
+
         return $std;
     }
 

@@ -153,6 +153,7 @@
                                 <td class="px-5 py-3 text-right">
                                     <a href="{{ route('admin.usuarios.show', $item->id) }}"
                                        class="inline-flex items-center px-3 py-1 rounded-md border border-gray-300 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/></svg>
                                         Empresas
                                     </a>
                                     <a href="{{ route('admin.usuarios.edit', $item->id) }}"

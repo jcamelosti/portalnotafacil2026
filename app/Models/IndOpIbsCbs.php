@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 class IndOpIbsCbs extends Model
@@ -23,6 +24,11 @@ class IndOpIbsCbs extends Model
     protected $casts = [
         'ativo' => 'boolean',
     ];
+
+    public function empresaTributacoes(): HasMany
+    {
+        return $this->hasMany(EmpresaTributacao::class, 'indicador_operacao_id');
+    }
 
     /**
      * Scope para buscar somente registros ativos.

@@ -389,8 +389,8 @@ class NfseNacional extends Controller
             $std->infDPS = new \stdClass();
             $std->infDPS->tpAmb = $empresa->ambiente_transmissao; // 1 - Produção, 2 - Homologação
             $std->infDPS->dhEmi = now('America/Sao_Paulo')
-                ->subSeconds(5)
-                ->format('Y-m-d\TH:i:sP');//now()->format('Y-m-d\TH:i:sP'); // "Data e hora da emissão da DPS. AAAA-MM-DDThh:mm:ssTZD"
+                ->subMinutes(4)
+                ->format('Y-m-d\TH:i:sP');
             $std->infDPS->verAplic = 'PortalNotaFacil_V1.0';
             $std->infDPS->serie = 900;
             $std->infDPS->nDPS = $empresa->num_ultimo_dps;//ver qual é o último número

@@ -21,6 +21,9 @@
             ['route' => 'admin.planos.index', 'active' => 'admin.planos.*', 'label' => 'Planos',
              'title' => 'Planos e variações (períodos e valores)',
              'icon' => '<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>'],
+            ['route' => 'admin.endpoints.index', 'active' => 'admin.endpoints.*', 'label' => 'Endpoints de Emissão',
+             'title' => 'Endpoints de emissão por município',
+             'icon' => '<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>'],
         ],
         'Financeiro' => [
             ['route' => 'admin.faturas.index', 'active' => 'admin.faturas.index', 'label' => 'Faturas',
