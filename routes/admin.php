@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\CodTribMunCodTribNacController;
 use App\Http\Controllers\Admin\EmpresaAtividadeController;
 use App\Http\Controllers\Admin\EmpresaCnaeController;
 use App\Http\Controllers\Admin\EmpresasController;
+use App\Http\Controllers\Admin\EmpresaTributacaoController;
 use App\Http\Controllers\Admin\EndPointController;
 use App\Http\Controllers\Admin\FaturaController;
 use App\Http\Controllers\Admin\LicencaController;
@@ -100,6 +101,10 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca']],
         Route::resource('usuarios', UsuariosController::class);
         Route::resource('empresa-cnaes', EmpresaCnaeController::class);
         Route::resource('empresa-atividades', EmpresaAtividadeController::class);
+        // Tributação IBS/CBS por empresa (a emissão também grava nesta tabela via firstOrCreate)
+        Route::resource('empresas.tributacoes', EmpresaTributacaoController::class)
+            ->except(['show'])
+            ->parameters(['tributacoes' => 'tributacao']);
         // Planos e suas variações (período/valor); a listagem de variações fica na edição do plano
         Route::resource('planos', PlanoController::class)->except(['show']);
         Route::resource('planos.variacoes', PlanoVariacaoController::class)

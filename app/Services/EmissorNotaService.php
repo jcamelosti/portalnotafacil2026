@@ -560,7 +560,7 @@ class EmissorNotaService
         ]);
 
 
-        EmpresaTributacao::create(
+        EmpresaTributacao::firstOrCreate(
             [
                 'empresa_id' => $empresa->id,
                 'cst_ibs_cbs_id' => $cstIbsCsb->id,
@@ -569,6 +569,8 @@ class EmissorNotaService
                 'c_trib_mun' => $atividade->codigo_atividade,
                 'empresa_nbs_id' => $empresaNbs->id,
                 'indicador_operacao_id' => $indicadoresOperacoes->id,
+            ],
+            [
                 'vigencia_inicio' => '2027-01-01',
                 'vigencia_fim' => '2032-12-31',
                 'ativo' => true,

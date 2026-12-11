@@ -31,6 +31,27 @@ class EmpresaTributacao extends Model
         'ativo' => 'boolean',
     ];
 
+    /**
+     * Ativas e com vigência cobrindo a data (vigência em branco = sem limite naquele extremo).
+     */
+    public function scopeVigentesEm($query, $data = null)
+    {
+        $data = ($data ? \Illuminate\Support\Carbon::parse($data) : now())->toDateString();
+
+        return $query->where('ativo', true)
+            ->where(fn ($q) => $q->whereNull('vigencia_inicio')->orWhere('vigencia_inicio', '<=', $data))
+            ->where(fn ($q) => $q->whereNull('vigencia_fim')->orWhere('vigencia_fim', '>=', $data));
+    }
+
+    public function vigenteEm($data = null): bool
+    {
+        $data = ($data ? \Illuminate\Support\Carbon::parse($data) : now())->startOfDay();
+
+        return $this->ativo
+            && (!$this->vigencia_inicio || $this->vigencia_inicio->lte($data))
+            && (!$this->vigencia_fim || $this->vigencia_fim->gte($data));
+    }
+
     public function empresa(): BelongsTo
     {
         return $this->belongsTo(Empresa::class, 'empresa_id');
