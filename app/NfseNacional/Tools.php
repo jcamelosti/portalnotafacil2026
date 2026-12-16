@@ -23,22 +23,7 @@ class Tools extends RestCurl
         }
 
         if ($retorno) {
-            /*$base_decode = base64_decode($retorno['nfseXmlGZipB64'], true);
-
-            if ($base_decode === false) {
-                return ['erro' => 'Falha ao decodificar o Base64.'];
-            }
-
-            $gz_decode = gzdecode($base_decode);
-
-            if ($gz_decode === false) {
-                return ['erro' => 'Falha ao descompactar o XML GZip.'];
-            }
-
-            // Retorna o XML em UTF-8, sem conversão desnecessária.
-            return $gz_decode;*/
-
-            if(isset($retorno['StatusProcessamento'])){
+            if(isset($retorno['StatusProcessamento']) && $retorno['StatusProcessamento'] === 'DOCUMENTOS_LOCALIZADOS'){
                 foreach($retorno['LoteDFe'] as $key => $data){
                     $base_decode = base64_decode($data['ArquivoXml'], true);
                     if ($base_decode === false) {
