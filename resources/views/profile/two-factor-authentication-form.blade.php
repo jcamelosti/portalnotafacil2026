@@ -1,3 +1,7 @@
+@php
+    // showingQrCode e showingRecoveryCodes são propriedades públicas do Livewire: o navegador pode alterá-las.
+    $senhaConfirmada = (time() - session('auth.password_confirmed_at', 0)) < config('auth.password_timeout', 900);
+@endphp
 <x-action-section>
     <x-slot name="content">
         <h3 class="text-lg font-medium text-gray-900 ">
@@ -15,7 +19,7 @@
         </div>
 
         @if ($this->enabled)
-        @if ($showingQrCode)
+        @if ($showingQrCode && $senhaConfirmada)
         <div class="max-w-xl mt-4 text-sm text-gray-600 ">
             <p class="font-semibold">
                 {{ __('Two factor authentication is now enabled. Scan the following QR code using your phone\'s authenticator application.') }}
@@ -27,7 +31,7 @@
         </div>
         @endif
 
-        @if ($showingRecoveryCodes)
+        @if ($showingRecoveryCodes && $senhaConfirmada)
         <div class="max-w-xl mt-4 text-sm text-gray-600 ">
             <p class="font-semibold">
                 {{ __('Store these recovery codes in a secure password manager. They can be used to recover access to your account if your two factor authentication device is lost.') }}
@@ -44,23 +48,31 @@
 
         <div class="mt-5">
             @if (! $this->enabled)
-            <x-button type="button" wire:click="enableTwoFactorAuthentication" wire:loading.attr="disabled">
-                {{ __('Enable') }}
-            </x-button>
+            <x-confirms-password wire:then="enableTwoFactorAuthentication">
+                <x-button type="button" wire:loading.attr="disabled">
+                    {{ __('Enable') }}
+                </x-button>
+            </x-confirms-password>
             @else
-            @if ($showingRecoveryCodes)
-            <x-secondary-button class="mr-3" wire:click="regenerateRecoveryCodes">
-                {{ __('Regenerate Recovery Codes') }}
-            </x-secondary-button>
+            @if ($showingRecoveryCodes && $senhaConfirmada)
+            <x-confirms-password wire:then="regenerateRecoveryCodes">
+                <x-secondary-button class="mr-3">
+                    {{ __('Regenerate Recovery Codes') }}
+                </x-secondary-button>
+            </x-confirms-password>
             @else
-            <x-secondary-button class="mr-3" wire:click="$toggle('showingRecoveryCodes')">
-                {{ __('Show Recovery Codes') }}
-            </x-secondary-button>
+            <x-confirms-password wire:then="showRecoveryCodes">
+                <x-secondary-button class="mr-3">
+                    {{ __('Show Recovery Codes') }}
+                </x-secondary-button>
+            </x-confirms-password>
             @endif
 
-            <x-danger-button wire:click="disableTwoFactorAuthentication" wire:loading.attr="disabled">
-                {{ __('Disable') }}
-            </x-danger-button>
+            <x-confirms-password wire:then="disableTwoFactorAuthentication">
+                <x-danger-button wire:loading.attr="disabled">
+                    {{ __('Disable') }}
+                </x-danger-button>
+            </x-confirms-password>
             @endif
         </div>
     </x-slot>

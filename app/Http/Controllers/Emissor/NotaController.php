@@ -905,8 +905,15 @@ class NotaController extends Controller
     }
 
     public function cancelar(int $id){
+        $nota = $this->notasEmitidas->findOrFail($id);
+
+        // Mesma regra de show(): só notas da empresa selecionada, no GET e no POST.
+        if($nota->empresa_id != Session::get('empresa_selecionada')){
+            session()->flash('danger', 'Acesso negado.');
+            return redirect()->route('nota.index');
+        }
+
         if(request()->method() == 'GET'){
-            $nota = $this->notasEmitidas->find($id);
             $xml = simplexml_load_string($nota->nfse_xml);
             $xml->registerXPathNamespace(
                 'ns',
@@ -931,7 +938,6 @@ class NotaController extends Controller
             ]);
         }else{
             $dados = request()->all();
-            $nota = $this->notasEmitidas->find($id);
             $retorno = $this->emissorAmbienteNacionalService->cancelar($dados, $nota);
 
             session()->flash('success', 'Nota Cancelada com Sucesso.');

@@ -303,6 +303,13 @@ class EmpresasController extends Controller
         
         $empresa = $this->empresaModel->find($id);
 
+        // CNPJ duplicado impede o login com certificado. Só confere quando muda: registros antigos seguem editáveis.
+        $documento = preg_replace('/[^0-9]/', '', (string) ($dados['cpf_cnpj'] ?? ''));
+        if ($documento !== '' && $documento !== $empresa->cpf_cnpj
+            && Empresa::withTrashed()->where('cpf_cnpj', $documento)->where('id', '<>', $empresa->id)->exists()) {
+            return back()->withInput()->withErrors(['cpf_cnpj' => 'Este CPF/CNPJ já pertence a outra empresa cadastrada.']);
+        }
+
         if (array_key_exists('gateway_pagamento', $dados)
             && !array_key_exists($dados['gateway_pagamento'], Empresa::getGatewaysPagamento())) {
             $dados['gateway_pagamento'] = Empresa::GATEWAY_PADRAO;
@@ -341,6 +348,11 @@ class EmpresasController extends Controller
                 'tribISSQN' => ['1'],
             ],
         ]);
+
+        // dados_cadastrais já foi recalculado acima: encerra a pendência do login com certificado.
+        if ($empresa->cadastro_pendente) {
+            $empresa->forceFill(['cadastro_pendente' => false]);
+        }
 
         $empresa->update($dados);
 

@@ -65,6 +65,12 @@
                         </button>
                     </form>
 
+                    @if (filled(config('services.certificado_login.url')))
+                        <a class="block w-full px-4 py-2 mt-4 text-sm font-medium leading-5 text-center text-purple-600 transition-colors duration-150 border border-purple-600 rounded-lg hover:bg-purple-50" href="{{ route('login.certificado.iniciar') }}">
+                            Entrar com certificado digital (e-CNPJ)
+                        </a>
+                    @endif
+
                     <p class="mt-6 text-sm text-center text-gray-600">
                         Ainda não tem uma conta?
                         <a class="font-medium text-purple-600 hover:underline" href="/register">Criar uma conta</a>

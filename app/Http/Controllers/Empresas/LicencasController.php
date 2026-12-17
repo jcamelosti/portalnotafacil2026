@@ -310,10 +310,12 @@ class LicencasController extends Controller
 
     /* Gerando Pagamento Via Mercado Pago */
     public function gerarPix($faturaId){
-        try{
-            $fatura = $this->faturaModel
-                ->find(base64_decode($faturaId));
+        // Fora do try: o 404 não pode cair no catch abaixo.
+        $fatura = $this->faturaModel
+            ->acessivelPor(Auth::user())
+            ->findOrFail(base64_decode($faturaId));
 
+        try{
             $plano = $fatura->items()
                 ->first()
                 ->plano()
@@ -495,7 +497,8 @@ class LicencasController extends Controller
         $faturaId = base64_decode($faturaId);
 
         $fatura = $this->faturaModel
-                ->find($faturaId);
+                ->acessivelPor(Auth::user())
+                ->findOrFail($faturaId);
 
         $plano = $fatura->items()
             ->first()

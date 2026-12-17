@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\EmpresaCnaeController;
 use App\Http\Controllers\Admin\EmpresasController;
 use App\Http\Controllers\Admin\EmpresaTributacaoController;
 use App\Http\Controllers\Admin\EndPointController;
+use App\Http\Controllers\Admin\AcessoCertificadoController;
 use App\Http\Controllers\Admin\FaturaController;
 use App\Http\Controllers\Admin\LicencaController;
 use App\Http\Controllers\Admin\MigracaoController;
@@ -96,6 +97,10 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca']],
                     [NbsController::class,'update']
                 )->name('empresa-nbs.update');
             });
+
+        // Login com certificado: vínculos, histórico e contestações
+        Route::get('acessos-certificado', [AcessoCertificadoController::class, 'index'])->name('acessos-certificado.index');
+        Route::delete('acessos-certificado/{acesso}', [AcessoCertificadoController::class, 'destroy'])->name('acessos-certificado.destroy');
 
         Route::get('usuarios/{usuario}/excluir', [UsuariosController::class, 'confirmarExclusao'])->name('usuarios.excluir');
         Route::resource('usuarios', UsuariosController::class);
