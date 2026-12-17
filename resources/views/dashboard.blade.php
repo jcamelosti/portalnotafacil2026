@@ -220,14 +220,14 @@
                                 + 12 meses de licença grátis
                             </span>
 
-                            <a href="https://wa.me/{{ config('suporte.whatsapp') }}?text=Ol%C3%A1%21%20Quero%20renovar%20meu%20Certificado%20Digital%20por%20R%24%20149%2C90%20e%20ganhar%201%20ano%20de%20licen%C3%A7a."
+                            <a href="https://portalnotafacil.com.br/ir/ecnpj"
                                target="_blank"
                                rel="noopener noreferrer"
                                class="flex items-center justify-center w-full px-5 py-3 mt-4 text-sm font-semibold text-white transition duration-150 bg-teal-600 rounded-lg hover:bg-teal-700">
-                                <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M20.52 3.48A11.8 11.8 0 0012.12 0C5.58 0 .25 5.33.25 11.87c0 2.09.55 4.13 1.59 5.94L.15 24l6.34-1.66a11.88 11.88 0 005.63 1.43h.01c6.54 0 11.87-5.33 11.87-11.87a11.8 11.8 0 00-3.48-8.42z"/>
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                                 </svg>
-                                Renovar pelo WhatsApp
+                                Renovar certificado
                             </a>
                         </div>
 
