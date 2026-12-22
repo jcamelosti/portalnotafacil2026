@@ -43,7 +43,7 @@ class DadosFaturamentoController extends Controller
         
         $cliente = Cliente::create($dados);
         
-        Utilitarios::sendMessage(auth()->user()->name . " inseriu os dados de faturamento.");
+        //Utilitarios::sendMessage(auth()->user()->name . " inseriu os dados de faturamento.");
 
         return redirect()->route('dashboard');
     }
@@ -71,7 +71,7 @@ class DadosFaturamentoController extends Controller
         
         $cliente->update($dados);
 
-        Utilitarios::sendMessage(auth()->user->name . " atualizou os dados de faturamento.");
+        //Utilitarios::sendMessage(auth()->user->name . " atualizou os dados de faturamento.");
 
         return redirect()->route('dashboard');
     }    

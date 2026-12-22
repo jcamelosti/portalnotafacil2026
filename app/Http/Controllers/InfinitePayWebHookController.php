@@ -118,7 +118,7 @@ class InfinitePayWebHookController extends Controller
                 $fatura->transacao_id = $transaction_id;
                 $fatura->save();
             }
-            Utilitarios::sendMessage('InfinitePay webhook: fatura paga');
+            //Utilitarios::sendMessage('InfinitePay webhook: fatura paga');
         }else{
             Log::warning('InfinitePay webhook: fatura já foi paga/fatura não encontrada', [
                 'num_doc' => $num_doc,

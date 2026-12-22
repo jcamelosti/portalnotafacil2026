@@ -490,7 +490,7 @@ class EmissorAmbienteNacionalService
                 $empresa->num_ultimo_dps = $numeroProximoDPS; //recebo o ultimo emitido
                 $empresa->save();
 
-                Utilitarios::sendMessage("Nota SN - Emitida com Sucesso! \n\nEmpresa: {$empresa->razao_social} \nChave NFSe: {$response['chaveAcesso']}");
+                //Utilitarios::sendMessage("Nota SN - Emitida com Sucesso! \n\nEmpresa: {$empresa->razao_social} \nChave NFSe: {$response['chaveAcesso']}");
 
                 Log::info($xmlNfse);
 
@@ -886,7 +886,7 @@ class EmissorAmbienteNacionalService
                 $xmlNfse = gzdecode(base64_decode($response['eventoXmlGZipB64']));
                 $dadosCancelamento = $this->extrairDadosCancelamento($xmlNfse);
                 
-                Utilitarios::sendMessage("Nota SN - Cancelada com Sucesso! \n\nEmpresa: {$empresa->razao_social}");
+                //Utilitarios::sendMessage("Nota SN - Cancelada com Sucesso! \n\nEmpresa: {$empresa->razao_social}");
 
                 Log::info($xmlNfse);
 

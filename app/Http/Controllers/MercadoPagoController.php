@@ -238,7 +238,7 @@ class MercadoPagoController extends Controller
                         $fatura->fatura_status_id = 3; //paga
                         $fatura->save();
 
-                        Utilitarios::sendMessage('Cliente do Portal Nota Fácil ' . $fatura->user()->first()->name . ' pagou via PIX a inserção de Crédito.');
+                        //Utilitarios::sendMessage('Cliente do Portal Nota Fácil ' . $fatura->user()->first()->name . ' pagou via PIX a inserção de Crédito.');
                     }
                 }            
             }else{

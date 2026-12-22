@@ -187,14 +187,14 @@ class LicencasController extends Controller
                     $dataVencimento = Carbon::createFromFormat('Y-m-d', $dataRenovacao)
                         ->addDay($valorPlano->fator_vigencia)//->subDay(1)
                         ->format('Y-m-d');
-                    Utilitarios::sendMessage('Liberação Com Crédito - Vencida - Licença da empresa: ' . $empresa->razao_social . ' Plano '. $valorPlano->descricao  .' foi de ' . $l->validate_pt_br . ' para ' . $dataVencimento);
+                    //Utilitarios::sendMessage('Liberação Com Crédito - Vencida - Licença da empresa: ' . $empresa->razao_social . ' Plano '. $valorPlano->descricao  .' foi de ' . $l->validate_pt_br . ' para ' . $dataVencimento);
                 } else {
                     $dataRenovacao = $l->validate;
                     $dataVencimento = Carbon::createFromFormat('Y-m-d', $dataRenovacao)
                         ->addDay($valorPlano->fator_vigencia)//->subDay(1)
                         ->format('Y-m-d');
 
-                    Utilitarios::sendMessage('Liberação com Crédito - Não Vencida - Licença da empresa: ' . $empresa->razao_social . ' Plano '. $valorPlano->descricao  .' foi de ' . $l->validate_pt_br . ' para ' . $dataVencimento);
+                    //Utilitarios::sendMessage('Liberação com Crédito - Não Vencida - Licença da empresa: ' . $empresa->razao_social . ' Plano '. $valorPlano->descricao  .' foi de ' . $l->validate_pt_br . ' para ' . $dataVencimento);
                 }     
 
                 $l->validate = $dataVencimento;
@@ -207,7 +207,7 @@ class LicencasController extends Controller
                     'operacao' => 'S' //SUBTRAÇÃO DE CRÉDITO
                 ]);
 
-                Utilitarios::sendMessage('Usuário ' . Auth::user()->name . ' tem saldo disponível de  R$ '. number_format(($credito->credito), 2, ',', '.'));
+                //Utilitarios::sendMessage('Usuário ' . Auth::user()->name . ' tem saldo disponível de  R$ '. number_format(($credito->credito), 2, ',', '.'));
 
                 $credito->save();
 

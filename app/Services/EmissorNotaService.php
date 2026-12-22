@@ -577,7 +577,7 @@ class EmissorNotaService
             ]
         );
 
-        Utilitarios::sendMessage('Nota Emitida por: '. $empresa->razao_social.'| Nota Número: ' . $nNfse . ' | DPS: ' . $nDps);
+        //Utilitarios::sendMessage('Nota Emitida por: '. $empresa->razao_social.'| Nota Número: ' . $nNfse . ' | DPS: ' . $nDps);
         
         return [
             'error' => false,

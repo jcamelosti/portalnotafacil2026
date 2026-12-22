@@ -539,7 +539,7 @@ class NfseNacional extends Controller
                 $ult_rps = $empresa->num_ultimo_dps + 1;
                 $empresa->num_ultimo_dps = $ult_rps;
                 $empresa->save();
-                Utilitarios::sendMessage("Nota MEI - Emitida com Sucesso! \n\nEmpresa: {$empresa->razao_social} \nChave NFSe: {$servico->chave_nfse}");
+                //Utilitarios::sendMessage("Nota MEI - Emitida com Sucesso! \n\nEmpresa: {$empresa->razao_social} \nChave NFSe: {$servico->chave_nfse}");
                 session()->flash('success', 'Nota Fiscal Emitida com Sucesso.');
                 return redirect()->route('servicos-mei.show', $servico->id);
             } else {
