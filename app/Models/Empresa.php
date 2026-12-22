@@ -59,8 +59,29 @@ class Empresa extends Model
         'focunfe_token_prd',
         'is_mei',
         'is_optante_simples_nac',
-        'disparar_email_tomador'
+        'disparar_email_tomador',
+        'gateway_pagamento'
     ];
+
+    // Gateways exibidos na tela de pagamento da licença (licenciamento.payment_method)
+    public const GATEWAY_PADRAO = 'infinitepay';
+
+    public static function getGatewaysPagamento(){
+        return [
+            'infinitepay' => 'InfinitePay',
+            'mercadopago' => 'Mercado Pago',
+            'ambos' => 'Ambos',
+        ];
+    }
+
+    public function exibeGateway(string $gateway): bool
+    {
+        $configurado = array_key_exists($this->gateway_pagamento, self::getGatewaysPagamento())
+            ? $this->gateway_pagamento
+            : self::GATEWAY_PADRAO;
+
+        return $configurado === 'ambos' || $configurado === $gateway;
+    }
 
     /*public function getCepAttribute($value)
     {
@@ -153,6 +174,11 @@ class Empresa extends Model
         return $this->hasMany(EmpresaNbs::class, 'empresa_id', 'id');
     }
 
+    public function empresaTributacoes()
+    {
+        return $this->hasMany(EmpresaTributacao::class, 'empresa_id', 'id');
+    }
+
     /**
      * Itens de parametrização para emissão que ainda faltam na empresa.
      * Lista vazia = empresa configurada.
@@ -182,6 +208,24 @@ class Empresa extends Model
         }
 
         return $pendencias;
+    }
+
+    /**
+     * Empresas que o usuário pode acessar na área do cliente: as próprias e as
+     * compartilhadas com ele com autorização ('S'). Mesma regra de empresasList.
+     */
+    public function scopeAcessivelPor($query, $userId)
+    {
+        return $query->where(function ($q) use ($userId) {
+            $q->where('empresas.user_id', $userId)
+                ->orWhereExists(function ($sub) use ($userId) {
+                    $sub->select(DB::raw(1))
+                        ->from('empresas_compartilhadas')
+                        ->whereColumn('empresas_compartilhadas.empresa_id', 'empresas.id')
+                        ->where('empresas_compartilhadas.solicitante_user_id', $userId)
+                        ->where('empresas_compartilhadas.autorizado', 'S');
+                });
+        });
     }
 
     public function empresasList($userId = null){
@@ -231,6 +275,7 @@ class Empresa extends Model
         return [
             '' => 'Nenhum Provedor Selecionado',
             'issnet' => 'Nota Control - ISSNET',
+            'fiorilli' => 'Fiorilli',
             'nacional' => 'Ambiente Dados Nacional',
             'outros' => 'Outros Provedores',
         ];

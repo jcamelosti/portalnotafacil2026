@@ -119,7 +119,7 @@ class NotaController extends Controller
             return redirect()->route('nota.index');
         }
 
-        $notas = $this->notasEmitidas
+        $base = $this->notasEmitidas
             ->where('empresa_id', Session::get('empresa_selecionada'))
             ->when(!empty($data['data_inicio']) && !empty($data['data_fim']), function ($query) use ($data) {
                 $query->whereBetween('created_at', [
@@ -128,12 +128,25 @@ class NotaController extends Controller
                 ]);
             })
             ->where(function($query) use($campos) {
-                if(isset($campos['tomador_id']) && $campos['tomador_id'] != '0'){
+                // "" (opção "Selecione") e "0" significam todos os tomadores
+                if(!empty($campos['tomador_id']) && $campos['tomador_id'] != '0'){
                     $query->where('tomador_id', $campos['tomador_id']);
                 }
-            })
+            });
+
+        // Indicadores do período filtrado
+        $resumo = (clone $base)
+            ->selectRaw('COUNT(*) AS total')
+            ->selectRaw("SUM(CASE WHEN cancelada = '0' THEN 1 ELSE 0 END) AS ativas")
+            ->selectRaw("COALESCE(SUM(CASE WHEN cancelada = '0' THEN valor ELSE 0 END), 0) AS valor_ativas")
+            ->selectRaw("SUM(CASE WHEN cancelada <> '0' THEN 1 ELSE 0 END) AS canceladas")
+            ->first();
+
+        $notas = (clone $base)
+            ->with(['tomador', 'empresa'])
             ->orderBy('num_nfse', 'desc')
-            ->paginate(10);
+            ->paginate(10)
+            ->withQueryString();
 
         $tomadoresList = $this->tomadorModel
             ->tomadoresList(Session::get('empresa_selecionada'));
@@ -142,7 +155,8 @@ class NotaController extends Controller
             'notas' => $notas, 
             'empresa' => $empresaSelecionada,
             'data' => $data,
-            'tomadoresList' => $tomadoresList
+            'tomadoresList' => $tomadoresList,
+            'resumo' => $resumo,
         ]);
     }
 
@@ -405,8 +419,8 @@ class NotaController extends Controller
             $dados = $request->except('_token');
 
             $dados = $this->notaBO->tratarDados($dados);
-            
-            if( $empresaSessao->sigla_provedor == 'issnet' ){
+                        
+            /*if( $empresaSessao->sigla_provedor == 'issnet' ||  $empresaSessao->sigla_provedor == 'fiorilli'){
                 $retorno = $this->emissorService->emitir($dados);
             }elseif( $empresaSessao->sigla_provedor == 'nacional' ){
                 $retorno = $this->emissorAmbienteNacionalService->emitir($dados);
@@ -420,10 +434,32 @@ class NotaController extends Controller
                     return redirect()->route('nota.index');
                 }
             }else{
+                dd('não implementado');
                 $servico = new GerarDadosNfseService;
                 $dados = $servico->gerarDados($dados);
                 $payload = $this->focuNfService->gerarPayload($empresaSessao, $dados);
                 $retorno = $this->focuNfService->enviar($empresaSessao, $payload);
+            }*/
+
+            //correção do if para ficar mais limpo e legível
+            if ($empresaSessao->sigla_provedor === 'nacional') {
+                $retorno = $this->emissorAmbienteNacionalService->emitir($dados);
+
+                if (isset($retorno['error']) && $retorno['error'] === true) {
+                    session()->flash('danger', $retorno['mensagem']);
+                    return back()->withInput();
+                }
+
+                session()->flash('success', $retorno['mensagem']);
+                return redirect()->route('nota.index');
+            } elseif ($empresaSessao->sigla_provedor === 'outros') {
+                dd('não implementado');
+                $servico = new GerarDadosNfseService;
+                $dados = $servico->gerarDados($dados);
+                $payload = $this->focuNfService->gerarPayload($empresaSessao, $dados);
+                $retorno = $this->focuNfService->enviar($empresaSessao, $payload);
+            } else {
+                $retorno = $this->emissorService->emitir($dados);
             }
             
             return redirect()->route('notas.show', $retorno['registro']->id);
@@ -604,6 +640,16 @@ class NotaController extends Controller
             . ImportarServicosPrestadosJob::DIAS_RETROATIVOS
             . ' dias agendada. As notas aparecerão na listagem em alguns minutos.');
 
+        $urlAnterior = url()->previous();
+        $call_route = app('router')->getRoutes()
+                ->match(
+                    Request::create($urlAnterior)
+                )->uri();
+      
+        if($call_route === 'c/area-cliente'){
+            return redirect()->route('area-cliente');
+        }
+
         return redirect()->route('nota.index');
     }
 
@@ -646,6 +692,21 @@ class NotaController extends Controller
             }
         }
         
+        // Troca de tomador na duplicação (?tomador_id=): só tomadores disponíveis para a empresa selecionada
+        $tomadorTroca = (int) request()->query('tomador_id');
+        if ($tomadorTroca > 0) {
+            $permitido = $this->tomadorModel
+                ->disponivelParaEmpresa(Session::get('empresa_selecionada'))
+                ->whereKey($tomadorTroca)
+                ->exists();
+
+            if ($permitido) {
+                $nota['tomador_id'] = $tomadorTroca;
+            } else {
+                session()->now('danger', 'Tomador inválido para a empresa selecionada. Mantido o tomador da nota original.');
+            }
+        }
+
         //recriando os itens na tela preenchidos
         $tomador = $this->tomadorModel->find($nota['tomador_id']);
         $empresa = $this->empresaModel->with(['atividadesEmpresa'])
@@ -844,8 +905,15 @@ class NotaController extends Controller
     }
 
     public function cancelar(int $id){
+        $nota = $this->notasEmitidas->findOrFail($id);
+
+        // Mesma regra de show(): só notas da empresa selecionada, no GET e no POST.
+        if($nota->empresa_id != Session::get('empresa_selecionada')){
+            session()->flash('danger', 'Acesso negado.');
+            return redirect()->route('nota.index');
+        }
+
         if(request()->method() == 'GET'){
-            $nota = $this->notasEmitidas->find($id);
             $xml = simplexml_load_string($nota->nfse_xml);
             $xml->registerXPathNamespace(
                 'ns',
@@ -870,7 +938,6 @@ class NotaController extends Controller
             ]);
         }else{
             $dados = request()->all();
-            $nota = $this->notasEmitidas->find($id);
             $retorno = $this->emissorAmbienteNacionalService->cancelar($dados, $nota);
 
             session()->flash('success', 'Nota Cancelada com Sucesso.');

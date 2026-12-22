@@ -97,4 +97,16 @@ class Tomador extends Model
             ->pluck('field1', 'id')
             ->all();
     }
+
+    /**
+     * Tomadores que a empresa pode usar na emissão: os dela + o tomador genérico 99999999999
+     * (mesma regra de tomadoresList() e da busca de tomadores).
+     */
+    public function scopeDisponivelParaEmpresa($query, $empresaId)
+    {
+        return $query->where(function ($w) use ($empresaId) {
+            $w->where('empresa_id', $empresaId)
+              ->orWhere('cpf_cnpj', '99999999999');
+        });
+    }
 }

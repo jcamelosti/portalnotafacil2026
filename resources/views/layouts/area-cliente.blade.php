@@ -41,6 +41,7 @@
         <div class="flex flex-col flex-1 w-full">
             @include('layouts.navigation-dropdown')
             <main class="h-full">
+                @include('layouts._aviso-periodo-teste')
                 {{ $slot }}
             </main>
         </div>

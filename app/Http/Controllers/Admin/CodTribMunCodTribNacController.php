@@ -101,7 +101,7 @@ class CodTribMunCodTribNacController extends Controller
 
         if($existe){
             session()->flash('danger', 'Já existe um registro com os dados informado. Confira');
-            return redirect()->route('codtrimun-codtribnac.index', $empresa);
+            return redirect()->route('admin.codtrimun-codtribnac.index', $empresa);
         }
 
         
@@ -178,10 +178,7 @@ class CodTribMunCodTribNacController extends Controller
 
             session()->flash('success', 'Registro adicionado com sucesso!');
 
-            return redirect()->route(
-                'admin.codtrimun-codtribnac.index',
-                [$empresa, $ins]
-            );
+            return redirect()->route('admin.codtrimun-codtribnac.index', $empresa);
 
         } catch (\Throwable $e) {
             Log::error('Erro ao cadastrar correlação tributária.', [

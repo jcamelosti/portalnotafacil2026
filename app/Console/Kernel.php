@@ -36,6 +36,11 @@ class Kernel extends ConsoleKernel
         $schedule->command('certificados:excluir-vencidos')
             ->dailyAt('03:00')
             ->withoutOverlapping();
+
+        // Excluir usuários sem empresa após 48h de teste (de hora em hora)
+        $schedule->command('usuarios:excluir-sem-empresa --horas=' . \App\Models\User::PERIODO_TESTE_HORAS)
+            ->hourly()
+            ->withoutOverlapping();
     }
 
     /**

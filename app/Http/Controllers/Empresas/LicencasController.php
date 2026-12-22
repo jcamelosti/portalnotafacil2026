@@ -81,6 +81,12 @@ class LicencasController extends Controller
             ->orderBy('fator_vigencia', 'ASC')
             ->get();
 
+        // Sem variação visível não há o que oferecer (e $variacaoPlanos[0] abaixo quebraria)
+        if ($variacaoPlanos->isEmpty()) {
+            session()->flash('danger', 'Não há opções de renovação disponíveis para o plano desta empresa no momento. Entre em contato com o suporte.');
+            return redirect()->route('empresas.index');
+        }
+
         //calculo do desconto
         $desconto = Auth::user()->percentual_desconto ?? 0;
         //$desconto = 0;
@@ -304,10 +310,12 @@ class LicencasController extends Controller
 
     /* Gerando Pagamento Via Mercado Pago */
     public function gerarPix($faturaId){
-        try{
-            $fatura = $this->faturaModel
-                ->find(base64_decode($faturaId));
+        // Fora do try: o 404 não pode cair no catch abaixo.
+        $fatura = $this->faturaModel
+            ->acessivelPor(Auth::user())
+            ->findOrFail(base64_decode($faturaId));
 
+        try{
             $plano = $fatura->items()
                 ->first()
                 ->plano()
@@ -421,7 +429,7 @@ class LicencasController extends Controller
         unset($nomeArr[0]);
 
         $payment = [
-            "notification_url"=> "https://nfse-nacional.portalnotafacil.com.br/retorno/mercadopago",
+            "notification_url"=> rtrim(config('app.url'), '/') . '/retorno/mercadopago',
             "transaction_amount" => (float)number_format($dados['produto']['valor_unitario'],2),
             "description" => $dados['produto']['descricao'],
             "payment_method_id" => "pix",
@@ -489,7 +497,8 @@ class LicencasController extends Controller
         $faturaId = base64_decode($faturaId);
 
         $fatura = $this->faturaModel
-                ->find($faturaId);
+                ->acessivelPor(Auth::user())
+                ->findOrFail($faturaId);
 
         $plano = $fatura->items()
             ->first()
@@ -544,8 +553,8 @@ class LicencasController extends Controller
                 'email' => auth()->user()->email,
                 'phone_number' => '+55'. $cliente->telefone1
             ],
-            'redirect_url' => "https://nfse-nacional.portalnotafacil.com.br/c/pagamento-realizado",
-            'webhook_url'=> 'https://nfse-nacional.portalnotafacil.com.br/webhook/infinitepay/capture',
+            'redirect_url' => rtrim(config('app.url'), '/') . '/c/pagamento-realizado',
+            'webhook_url'=> rtrim(config('app.url'), '/') . '/webhook/infinitepay/capture',
             'address' => [
                 "cep" => $cliente->cep,
                 "street"=> $cliente->endereco,

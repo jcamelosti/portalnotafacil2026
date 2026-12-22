@@ -24,6 +24,21 @@ class Fatura extends Model
         'qrcode_base64'
     ];
 
+    /** Faturas do usuário ou de empresa da qual ele é dono. Admin acessa todas. */
+    public function scopeAcessivelPor($query, User $user)
+    {
+        if ((string) $user->is_admin === '1') {
+            return $query;
+        }
+
+        return $query->where(function ($q) use ($user) {
+            $q->where('faturas.user_id', $user->id)
+                ->orWhereHas('empresa', function ($empresa) use ($user) {
+                    $empresa->where('empresas.user_id', $user->id);
+                });
+        });
+    }
+
     public function getTotalFmtAttribute($value){
         return number_format( $this->attributes['total'], 2, ',', '.');
     }
@@ -50,6 +65,10 @@ class Fatura extends Model
 
     public function servico(){
         return $this->belongsTo(Servico::class, 'id', 'fatura_id');
+    }
+
+    public function historicoStatus(){
+        return $this->hasMany(FaturaStatusHistorico::class)->orderByDesc('id');
     }
     
     public function getNumDoc(){

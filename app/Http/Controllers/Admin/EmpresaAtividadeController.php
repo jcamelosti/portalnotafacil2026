@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Empresa;
 use App\Models\EmpresaAtividade;
 use Illuminate\Http\Request;
 
@@ -26,12 +27,14 @@ class EmpresaAtividadeController extends Controller
         
         $atividades = $this->atividadesModel
             ->where('empresa_id', $empresaId)
-            ->paginate(5)
+            ->orderBy('codigo_atividade')
+            ->paginate(15)
             ->appends($request->all());
         
         return view('admin.empresa-atividades.index')->with([
             'atividades' => $atividades,
             'empresaId' => $empresaId,
+            'empresa' => Empresa::find($empresaId),
         ]);
     }
 
@@ -40,15 +43,23 @@ class EmpresaAtividadeController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function create()
+    public function create(Request $request)
     {
-        $empresaId = session()->get('empresa_id');
+        // A empresa vem explícita no link (?empresa-id=); a sessão fica como fallback.
+        $empresa = Empresa::find($request->input('empresa-id', session()->get('empresa_id')));
+
+        if (is_null($empresa)) {
+            session()->flash('danger', 'Selecione a empresa antes de cadastrar uma atividade.');
+            return redirect()->route('admin.empresas.index');
+        }
+
         $atividade = new EmpresaAtividade();
-        $atividade->empresa_id = $empresaId;
+        $atividade->empresa_id = $empresa->id;
                 
         return view('admin.empresa-atividades.criar')->with([
             'atividade' => $atividade,
-        ]);;
+            'empresa' => $empresa,
+        ]);
     }
 
     /**
@@ -60,7 +71,14 @@ class EmpresaAtividadeController extends Controller
     public function store(Request $request)
     {
         $dados = $request->all();
-        $dados['empresa_id'] = session()->get('empresa_id');
+        // Empresa enviada pelo formulário (hidden); a sessão fica como fallback.
+        $dados['empresa_id'] = $request->input('empresa_id') ?: session()->get('empresa_id');
+
+        if (!Empresa::whereKey($dados['empresa_id'])->exists()) {
+            session()->flash('danger', 'Empresa não informada. Abra as atividades a partir da edição da empresa.');
+            return redirect()->route('admin.empresas.index');
+        }
+
         $dados['aliquota'] = 0.0;
         $cnae = $this
             ->atividadesModel
@@ -99,6 +117,7 @@ class EmpresaAtividadeController extends Controller
         
         return view('admin.empresa-atividades.editar')->with([
             'atividade' => $atividade,
+            'empresa' => Empresa::find($atividade->empresa_id),
         ]);
     }
 

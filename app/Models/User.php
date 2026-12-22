@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -10,7 +11,7 @@ use Laravel\Jetstream\HasProfilePhoto;
 use Laravel\Jetstream\HasTeams;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     use HasApiTokens;
     use HasFactory;
@@ -52,6 +53,9 @@ class User extends Authenticatable
 
     /** Prazo (dias) para o usuário reconfirmar o WhatsApp. */
     public const WHATSAPP_VALIDADE_DIAS = 90;
+
+    /** Prazo (horas desde o cadastro) para cadastrar empresa antes da exclusão automática. */
+    public const PERIODO_TESTE_HORAS = 48;
 
     /**
      * The accessors to append to the model's array form.
@@ -136,6 +140,58 @@ class User extends Authenticatable
         }
 
         return !$this->empresasCompartilhadas()->where('autorizado', 'S')->exists();
+    }
+
+    /**
+     * Usuários não-admin cadastrados há mais de $horas que não possuem nenhuma
+     * empresa própria (inclusive soft-deleted) nem qualquer solicitação de
+     * compartilhamento (autorizada, pendente ou bloqueada).
+     * Usado pela rotina de exclusão de usuários sem empresa no período de teste.
+     */
+    public function scopeSemEmpresaAposPeriodoTeste($query, int $horas)
+    {
+        return $query
+            ->where(function ($q) {
+                $q->whereNull('users.is_admin')->orWhere('users.is_admin', '<>', '1');
+            })
+            ->whereNotNull('users.created_at')
+            ->where('users.created_at', '<=', now()->subHours($horas))
+            ->whereNotExists(function ($q) {
+                $q->selectRaw('1')->from('empresas')->whereColumn('empresas.user_id', 'users.id');
+            })
+            ->whereNotExists(function ($q) {
+                $q->selectRaw('1')->from('empresas_compartilhadas')
+                    ->whereColumn('empresas_compartilhadas.solicitante_user_id', 'users.id');
+            });
+    }
+
+    /**
+     * Usuário cadastrado há menos de PERIODO_TESTE_HORAS: empresas cadastradas
+     * por ele nesse período recebem licença de teste.
+     */
+    public function emPeriodoTeste(): bool
+    {
+        return !is_null($this->created_at)
+            && $this->created_at->copy()->addHours(self::PERIODO_TESTE_HORAS)->isFuture();
+    }
+
+    /**
+     * Data/hora em que o usuário será excluído por não ter empresa, ou null se
+     * ele não está sujeito à exclusão (admin, tem empresa ou solicitou compartilhamento).
+     * Mesma regra de scopeSemEmpresaAposPeriodoTeste.
+     */
+    public function prazoExclusaoPeriodoTeste(): ?\Illuminate\Support\Carbon
+    {
+        if ((string) $this->is_admin === '1' || is_null($this->created_at)) {
+            return null;
+        }
+
+        $sujeito = static::query()
+            ->whereKey($this->getKey())
+            ->semEmpresaAposPeriodoTeste(0)
+            ->exists();
+
+        return $sujeito ? $this->created_at->copy()->addHours(self::PERIODO_TESTE_HORAS) : null;
     }
 
     /**

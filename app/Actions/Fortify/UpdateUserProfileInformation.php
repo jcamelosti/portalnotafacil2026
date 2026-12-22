@@ -2,6 +2,7 @@
 
 namespace App\Actions\Fortify;
 
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -18,11 +19,18 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
      */
     public function update($user, array $input)
     {
+        $emailAlterado = mb_strtolower(trim((string) ($input['email'] ?? ''))) !== mb_strtolower((string) $user->email);
+
         Validator::make($input, [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
             'photo' => ['nullable', 'image', 'max:1024'],
-        ])->validateWithBag('updateProfileInformation');
+        ])->after(function ($validator) use ($user, $input, $emailAlterado) {
+            // O e-mail recupera a senha: trocá-lo exige a senha atual, mesmo em sessão aberta por certificado.
+            if ($emailAlterado && !Hash::check((string) ($input['current_password'] ?? ''), $user->password)) {
+                $validator->errors()->add('current_password', 'Informe sua senha atual para alterar o e-mail.');
+            }
+        })->validateWithBag('updateProfileInformation');
 
 
         // salva em storage/app/public/fotos
@@ -60,6 +68,10 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
         $user->forceFill([
             'name' => $input['name'],
             'email' => $input['email'],
-        ])->save();
+        ] + ($emailAlterado ? ['email_verified_at' => null] : []))->save();
+
+        if ($emailAlterado) {
+            $user->sendEmailVerificationNotification();
+        }
     }
 }

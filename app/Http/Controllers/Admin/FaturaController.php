@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Fatura;
+use App\Models\FaturaStatus;
+use App\Models\FaturaStatusHistorico;
 use App\Models\Servico;
 use App\Utilitarios\Utilitarios;
 use Illuminate\Http\Request;
@@ -20,26 +22,114 @@ class FaturaController extends Controller
         $this->faturaModel = $faturaModel;
     }
 
-    public function index(){
+    public function index(Request $request){
         //$this->deleteExpiredBills();
 
+        $filtros = [
+            'busca' => trim((string) $request->query('busca', '')),
+            'status' => $request->query('status', ''),
+        ];
+
         $faturas = $this->faturaModel
-            //->whereRaw(DB::raw("DATE(created_at) >= DATE_SUB(CURDATE(), INTERVAL 2 DAY)"))
-            //->whereRaw(DB::raw("DATE(created_at) < CURRENT_DATE"))
-            //->whereDate('created_at', '=', DB::raw('CURDATE()'))
+            ->with(['user.cliente', 'statusFatura', 'servico'])
+            ->withCount('items')
+            ->when(ctype_digit((string) $filtros['status']), function ($q) use ($filtros) {
+                $q->where('fatura_status_id', (int) $filtros['status']);
+            })
+            ->when($filtros['busca'] !== '', function ($q) use ($filtros) {
+                $termo = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\%', '\_'], $filtros['busca']) . '%';
+                $q->where(function ($w) use ($termo) {
+                    $w->where('num_doc', 'like', $termo)
+                        ->orWhereHas('user', function ($u) use ($termo) {
+                            $u->where('name', 'like', $termo)->orWhere('email', 'like', $termo);
+                        })
+                        ->orWhereHas('user.cliente', function ($c) use ($termo) {
+                            $c->where('razao_social', 'like', $termo);
+                        });
+                });
+            })
             ->orderBy('id', 'DESC')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
+
+        $statusFatura = FaturaStatus::orderBy('id')->get();
+
+        $contagemStatus = $this->faturaModel
+            ->selectRaw('fatura_status_id, COUNT(*) AS total')
+            ->groupBy('fatura_status_id')
+            ->pluck('total', 'fatura_status_id');
 
         $totais = $this->totais();
 
         $proximoDiaUtil = Utilitarios::proximoDiaUtil(date('Y-m-d'), 'd/m/y');
 
-        return view('admin.faturas.index', compact('faturas', 'totais', 'proximoDiaUtil'));
+        return view('admin.faturas.index', compact('faturas', 'totais', 'proximoDiaUtil', 'filtros', 'statusFatura', 'contagemStatus'));
     }
 
     public function show($id){
-        $fatura = $this->faturaModel->find($id);
-        return view('admin.faturas.show', compact('fatura'));
+        $fatura = $this->faturaModel
+            ->with([
+                'user.cliente',
+                'empresa',
+                'statusFatura',
+                'servico',
+                'items.plano',
+                'items.variacaoPlano',
+                'historicoStatus.statusAnterior',
+                'historicoStatus.statusNovo',
+                'historicoStatus.user',
+            ])
+            ->findOrFail($id);
+
+        $statusFatura = FaturaStatus::orderBy('id')->get();
+
+        return view('admin.faturas.show', compact('fatura', 'statusFatura'));
+    }
+
+    /**
+     * Alteração manual do status pelo admin.
+     * Decisão de negócio (2026-12-04): troca SOMENTE o status; não renova licença,
+     * não adiciona nem estorna crédito. Toda alteração é registrada no histórico.
+     */
+    public function alterarStatus(Request $request, Fatura $fatura){
+        $dados = $request->validate([
+            'fatura_status_id' => ['required', 'integer', 'exists:fatura_status,id'],
+            'observacao' => ['nullable', 'string', 'max:500'],
+        ], [], [
+            'fatura_status_id' => 'status',
+            'observacao' => 'observação',
+        ]);
+
+        $novoStatus = (int) $dados['fatura_status_id'];
+
+        $alterou = DB::transaction(function () use ($fatura, $novoStatus, $dados) {
+            $atual = $this->faturaModel->whereKey($fatura->id)->lockForUpdate()->first();
+
+            if ((int) $atual->fatura_status_id === $novoStatus) {
+                return false;
+            }
+
+            FaturaStatusHistorico::create([
+                'fatura_id' => $atual->id,
+                'status_anterior_id' => $atual->fatura_status_id,
+                'status_novo_id' => $novoStatus,
+                'user_id' => auth()->id(),
+                'observacao' => $dados['observacao'] ?? null,
+            ]);
+
+            $atual->fatura_status_id = $novoStatus;
+            $atual->save();
+
+            return true;
+        });
+
+        if (!$alterou) {
+            return back()->with('info', "A fatura {$fatura->num_doc} já está com esse status.");
+        }
+
+        $nomeStatus = trim((string) optional(FaturaStatus::find($novoStatus))->nome);
+
+        return back()->with('success', "Status da fatura {$fatura->num_doc} alterado para <strong>" . e($nomeStatus) . "</strong>.");
     }
 
     protected function totais(){

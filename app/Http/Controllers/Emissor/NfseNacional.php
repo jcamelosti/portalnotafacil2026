@@ -27,6 +27,19 @@ class NfseNacional extends Controller
     private $servicosModel;
     private $empresaModel;
 
+    /**
+     * O serviço vem por route model binding: só a empresa selecionada na sessão pode
+     * vê-lo, alterá-lo, duplicá-lo ou transmiti-lo (antes bastava trocar o ID na URL).
+     */
+    private function garantirServicoDaEmpresa(Servico $servico): void
+    {
+        abort_unless(
+            Session::has('empresa_selecionada')
+                && (int) $servico->empresa_id === (int) Session::get('empresa_selecionada'),
+            404
+        );
+    }
+
     public function __construct(Tomador $tomadoresModel, Servico $servicosModel, Empresa $empresaModel){
         $this->tomadoresModel = $tomadoresModel;
         $this->servicosModel = $servicosModel;
@@ -111,6 +124,7 @@ class NfseNacional extends Controller
     }
 
     public function duplicar(Servico $servico){
+        $this->garantirServicoDaEmpresa($servico);
         $novoServico = $servico->replicate();
 
         $novoServico->created_at = now();
@@ -129,7 +143,7 @@ class NfseNacional extends Controller
         $tomadoresList = $this->tomadoresModel
                 ->tomadoresList(Session::get('empresa_selecionada'));   
         
-        $servicos = $this->servicosModel
+        $base = $this->servicosModel
                 ->when(!empty($campos['tomador_id']), function ($query) use ($campos) {
                 $query->where('tomador_id', $campos['tomador_id']);
             })
@@ -139,13 +153,35 @@ class NfseNacional extends Controller
                     $campos['data_fim'].' 23:59:59'
                 ]);
             })
-            ->where('empresa_id', Session::get('empresa_selecionada'))
+            ->where('empresa_id', Session::get('empresa_selecionada'));
+
+        // Indicadores do conjunto filtrado (antes do filtro de situação)
+        $resumo = (clone $base)
+            ->selectRaw('COUNT(*) AS total')
+            ->selectRaw("SUM(CASE WHEN chave_nfse IS NOT NULL AND chave_nfse <> '' THEN 1 ELSE 0 END) AS emitidas")
+            ->selectRaw("COALESCE(SUM(CASE WHEN chave_nfse IS NOT NULL AND chave_nfse <> '' THEN valor_servico ELSE 0 END), 0) AS valor_emitido")
+            ->first();
+
+        $situacao = $campos['situacao'] ?? '';
+
+        $servicos = (clone $base)
+            ->with(['tomador', 'empresa_cliente'])
+            ->when($situacao === 'emitidas', function ($query) {
+                $query->whereNotNull('chave_nfse')->where('chave_nfse', '<>', '');
+            })
+            ->when($situacao === 'pendentes', function ($query) {
+                $query->where(function ($q) {
+                    $q->whereNull('chave_nfse')->orWhere('chave_nfse', '');
+                });
+            })
             ->orderBy('id', 'DESC')
-            ->paginate(8)->appends($request->all());
+            ->paginate(12)->appends($request->all());
 
         return view('emissor-mei.index')->with([
             'tomadoresList' => $tomadoresList,
-            'servicos' => $servicos
+            'servicos' => $servicos,
+            'resumo' => $resumo,
+            'situacao' => $situacao,
         ]);
     }
 
@@ -168,11 +204,22 @@ class NfseNacional extends Controller
             ->orderBy('codigo', 'asc')
             ->pluck('field1', 'id')
             ->all();
-        
+
+        // Após erro de validação, remonta a opção do município escolhido (o select é de busca remota)
+        $municipios = [];
+        if (old('local_prestacao')) {
+            $municipios = Municipio::join('ufs', 'municipios_ibge.uf_id', '=', 'ufs.id')
+                ->selectRaw("CONCAT(municipios_ibge.municipio, ' - ', ufs.sigla) as nome_completo, municipios_ibge.codigo")
+                ->where('codigo', old('local_prestacao'))
+                ->pluck('nome_completo', 'codigo')
+                ->all();
+        }
+
         return view('emissor-mei.criar')->with([
             'tomadoresList' => $tomadoresList,
             'cod_trib_nac'=> $cod_trib_nac,
             'nbs' => $nbs,
+            'municipios' => $municipios,
         ]);
     }
 
@@ -212,6 +259,7 @@ class NfseNacional extends Controller
     }
 
     public function editar(Servico $servico){
+        $this->garantirServicoDaEmpresa($servico);
         $tomadoresList = $this->tomadoresModel
             ->tomadoresList(Session::get('empresa_selecionada'));
 
@@ -256,6 +304,8 @@ class NfseNacional extends Controller
 
     public function atualizar(ServicoCreateRequest $request, Servico $servico)
     {
+        $this->garantirServicoDaEmpresa($servico);
+
         try {
             DB::beginTransaction();
 
@@ -288,12 +338,16 @@ class NfseNacional extends Controller
     }
 
     public function exibir(Servico $servico){
+        $this->garantirServicoDaEmpresa($servico);
+        $servico->load(['tomador', 'empresa_cliente', 'municipio', 'codigoTributacao', 'nbs']);
+
         return view('emissor-mei.show')->with([
             'servico' => $servico,
         ]);
     }
 
     public function transmitir(Servico $servico){
+        $this->garantirServicoDaEmpresa($servico);
         if(!empty($servico->chave_nfse)){
             session()->flash('danger', 'Nota Fiscal de Serviço Nacional já emitida.');
             return redirect()->route('servicos-mei.index');
@@ -334,7 +388,9 @@ class NfseNacional extends Controller
 
             $std->infDPS = new \stdClass();
             $std->infDPS->tpAmb = $empresa->ambiente_transmissao; // 1 - Produção, 2 - Homologação
-            $std->infDPS->dhEmi = now()->format('Y-m-d\TH:i:sP'); // "Data e hora da emissão da DPS. AAAA-MM-DDThh:mm:ssTZD"
+            $std->infDPS->dhEmi = now('America/Sao_Paulo')
+                ->subMinutes(4)
+                ->format('Y-m-d\TH:i:sP');
             $std->infDPS->verAplic = 'PortalNotaFacil_V1.0';
             $std->infDPS->serie = 900;
             $std->infDPS->nDPS = $empresa->num_ultimo_dps;//ver qual é o último número
@@ -463,7 +519,6 @@ class NfseNacional extends Controller
             $std->infDPS->valores->trib->totTrib->indTotTrib = 0;
 
             $dps = new \Hadder\NfseNacional\Dps($std);
-            
             $response = $tools->enviaDps($dps->render());
             Log::info($response);
             //    $response = [
@@ -522,6 +577,7 @@ class NfseNacional extends Controller
     }
 
     public function danfe(Servico $servico){
+        $this->garantirServicoDaEmpresa($servico);
         set_time_limit(900);
        
          if(empty($servico->chave_nfse)){

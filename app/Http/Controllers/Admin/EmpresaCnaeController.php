@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Empresa;
 use App\Models\EmpresaCnae;
 //use App\Models\EmpresaCnae;
 use Illuminate\Contracts\Session\Session;
@@ -28,12 +29,15 @@ class EmpresaCnaeController extends Controller
         
         $cnaes = $this->cnaesModel
             ->where('empresa_id', $empresaId)
-            ->paginate(5)
+            ->orderBy('principal')
+            ->orderBy('codigo_cnae')
+            ->paginate(15)
             ->appends($request->all());
         
         return view('admin.empresa-cnaes.index')->with([
             'cnaes' => $cnaes,
             'empresaId' => $empresaId,
+            'empresa' => Empresa::find($empresaId),
         ]);
     }
 
@@ -42,16 +46,23 @@ class EmpresaCnaeController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function create()
+    public function create(Request $request)
     {
-        $empresaId = session()->get('empresa_id');
-        $cnae = new stdClass();
-        $cnae->empresa_id = $empresaId;
-        $cnae->principal = 2;
+        // A empresa vem explícita no link (?empresa-id=); a sessão fica como fallback.
+        $empresa = Empresa::find($request->input('empresa-id', session()->get('empresa_id')));
+
+        if (is_null($empresa)) {
+            session()->flash('danger', 'Selecione a empresa antes de cadastrar um CNAE.');
+            return redirect()->route('admin.empresas.index');
+        }
+
+        // Antes: new stdClass() sem import (a classe não existe no namespace Admin) gerava erro 500.
+        $cnae = new EmpresaCnae(['empresa_id' => $empresa->id, 'principal' => 2]);
 
         return view('admin.empresa-cnaes.criar')->with([
             'cnae' => $cnae,
-        ]);;
+            'empresa' => $empresa,
+        ]);
     }
 
     /**
@@ -63,7 +74,14 @@ class EmpresaCnaeController extends Controller
     public function store(Request $request)
     {
         $dados = $request->all();
-        $dados['empresa_id'] = session()->get('empresa_id');
+        // Empresa enviada pelo formulário (hidden); a sessão fica como fallback.
+        $dados['empresa_id'] = $request->input('empresa_id') ?: session()->get('empresa_id');
+
+        if (!Empresa::whereKey($dados['empresa_id'])->exists()) {
+            session()->flash('danger', 'Empresa não informada. Abra os CNAEs a partir da edição da empresa.');
+            return redirect()->route('admin.empresas.index');
+        }
+
         $cnae = $this
             ->cnaesModel
             ->create($dados);
@@ -101,6 +119,7 @@ class EmpresaCnaeController extends Controller
                     
         return view('admin.empresa-cnaes.editar')->with([
             'cnae' => $cnae,
+            'empresa' => Empresa::find($cnae->empresa_id),
         ]);
     }
 

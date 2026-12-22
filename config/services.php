@@ -35,6 +35,11 @@ return [
         'api_key' => env('SPEDY_API_KEY'),
     ],
 
+    // Host HTTPS que exige o certificado do cliente (mTLS). Vazio desativa o recurso.
+    'certificado_login' => [
+        'url' => env('CERTIFICADO_LOGIN_URL'),
+    ],
+
     'opencnpj' => [
         'url' => env('OPENCNPJ_API_URL', 'https://api.opencnpj.org'),
     ],

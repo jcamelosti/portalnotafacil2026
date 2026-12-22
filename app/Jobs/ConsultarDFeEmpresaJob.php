@@ -86,7 +86,7 @@ class ConsultarDFeEmpresaJob implements ShouldQueue
              * parâmetros, adapte-a para aceitar o cursor ou garanta
              * que ela já o controla internamente.
              */
-            $empresa = Empresa::find(1);
+            
             $certificadoCliente = Certificado::where('empresa_id', $empresa->id)
                 ->first();
             //$certificado = getenv("CAMINHO_CERTIFICADO_LOCAL").$certificadoCliente->arquivo;
@@ -112,6 +112,12 @@ class ConsultarDFeEmpresaJob implements ShouldQueue
                 $consulta->ult_nsu,
                 $empresa->cpf_cnpj,
             );
+
+            Log::info('Consulta de DF-e', [
+                'empresa_id' => $empresa->id,
+                'nsu' => $consulta->ult_nsu,
+                'resposta' => $resposta,
+            ]);
 
             if (isset($resposta['erro'])) {
                 throw new \RuntimeException(

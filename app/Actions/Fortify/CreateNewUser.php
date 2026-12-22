@@ -36,7 +36,7 @@ class CreateNewUser implements CreatesNewUsers
                 'password' => Hash::make($input['password']),
             ]), function (User $user) {
                 //$this->createTeam($user);
-                Utilitarios::sendMessage('Novo usuário cadastrado no Portal Nota Fácil');
+                //Utilitarios::sendMessage('Novo usuário cadastrado no Portal Nota Fácil');
             });
         });
     }

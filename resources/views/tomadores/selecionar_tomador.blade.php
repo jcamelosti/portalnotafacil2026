@@ -1,46 +1,81 @@
-<x-area-empresa-layout title="Emissão/Consulta de Notas">
-    <x-slot name="header">
-        <h2 class="text-xl font-semibold leading-tight text-gray-800">
-            {{ __('Emissão/Consulta de Notas') }}
-        </h2>
-    </x-slot>
+<x-area-empresa-layout title="Emitir NFS-e">
+<div class="w-full px-4 py-6 sm:px-6 lg:px-8 space-y-5">
 
-    <div class="py-10 mx-auto max-w-7xl sm:px-6 lg:px-8">
-        <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg py-1">
-            <h1 class="px-4 py-3">
-                Emissão/Consulta de Notas
-                <p class="mt-1 max-w-2xl text-sm text-gray-500">
-                    
-                </p>
-            </h1>
+    <div>
+        <h1 class="text-2xl font-bold text-gray-800">Emitir NFS-e</h1>
+        <p class="mt-1 text-sm text-gray-500">Selecione o tomador do serviço para iniciar a emissão.</p>
+    </div>
 
-            <div class="px-4 py-3 mb-8 bg-white ">
-                {!! Form::open(['route'=>'tomadores.selecionar-tomador', 'method'=>'POST']) !!}
-                    {!! Form::select(
-                        'tomador_id',
-                        $tomadoresList,
-                        isset($pesquisa['tomador_id']) ? $pesquisa['tomador_id'] : null,
-                        [
-                            'required',
-                            'class' => 'select2 block w-full mt-1 text-sm form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple shadow-outline-gray'
-                        ]
-                    ) !!}
-                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                    <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
-                        <button type="submit" type="button"
-                                class="inline-flex justify-center w-full rounded-md border border-transparent px-4 py-2 bg-green-600 text-base leading-6 font-medium text-white shadow-sm hover:bg-green-500 focus:outline-none focus:border-green-700 focus:shadow-outline-green transition ease-in-out duration-150 sm:text-sm sm:leading-5">
-                        Selecionar
-                      </button>
-                    </span>
-                </div>
-                {!! Form::close() !!}
+    @include('components.mensagens')
+
+    <div class="max-w-2xl bg-white rounded-lg shadow-xs">
+        {!! Form::open(['route' => 'tomadores.selecionar-tomador', 'method' => 'POST', 'x-data' => '{ enviando: false }', 'x-on:submit' => 'enviando = true']) !!}
+            <div class="px-5 py-5">
+                <label class="block text-sm" for="tomador_emissao">
+                    <span class="font-medium text-gray-700">Tomador <span class="text-red-600">*</span></span>
+                </label>
+                <select id="tomador_emissao" name="tomador_id" required placeholder="Digite o CNPJ/CPF ou a razão social" class="mt-1 w-full text-sm"></select>
+                <p class="mt-2 text-xs text-gray-500">Digite ao menos uma letra ou número para buscar.</p>
+
+                <button type="submit" :disabled="enviando"
+                        class="w-full mt-5 inline-flex items-center justify-center px-5 py-3 rounded-lg bg-blue-600 text-white text-sm font-semibold shadow-md hover:bg-blue-700">
+                    <span x-show="!enviando">Continuar para emissão</span>
+                    <span x-show="enviando" style="display: none;">Carregando...</span>
+                    <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                </button>
             </div>
-        </div>
 
-        @include('components.mensagens')
+            <div class="px-5 py-4 bg-gray-50 border-t border-gray-100 rounded-b-lg text-sm text-gray-600">
+                O tomador ainda não está cadastrado?
+                <a href="{{ route('tomadores.adicionar') }}" class="font-semibold text-blue-700 hover:underline">Cadastrar tomador</a>
+            </div>
+        {!! Form::close() !!}
     </div>
+</div>
 
-    <div class="py-10 mx-auto max-w-7xl sm:px-6 lg:px-8">
-        
-    </div>
+@section('jquery')
+<link href="https://cdn.jsdelivr.net/npm/tom-select/dist/css/tom-select.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
+<script>
+    (function () {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+        new TomSelect('#tomador_emissao', {
+            loadThrottle: 300,
+            valueField: 'id',
+            labelField: 'razao_social',
+            searchField: ['razao_social', 'cpf_cnpj'],
+            preload: false,
+            load: function (query, callback) {
+                if (!query.length) return callback();
+                fetch(`{{ route('tomadores.buscar') }}?q=${encodeURIComponent(query)}`, {
+                    headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken }
+                })
+                    .then(response => response.json())
+                    .then(json => callback(json))
+                    .catch(() => callback());
+            },
+            render: {
+                option: function (item, escape) {
+                    return `<div>
+                        <div class="font-medium">${escape(item.razao_social)}</div>
+                        ${item.cpf_cnpj ? `<div class="text-xs text-gray-500">${escape(item.cpf_cnpj)}</div>` : ''}
+                    </div>`;
+                },
+                item: function (item, escape) {
+                    return `<div>${escape(item.razao_social)}${item.cpf_cnpj ? ' - ' + escape(item.cpf_cnpj) : ''}</div>`;
+                },
+                no_results: function () {
+                    return '<div class="no-results">Nenhum tomador encontrado</div>';
+                }
+            }
+        });
+    })();
+</script>
+<style>
+    .ts-wrapper { margin-top: .25rem; }
+    .ts-wrapper .ts-control { border-radius: .375rem; padding: .6rem .75rem; border-color: #d2d6dc; min-height: 44px; }
+    .ts-wrapper.focus .ts-control { border-color: #76a9fa; box-shadow: 0 0 0 3px rgba(118, 169, 250, .45); }
+</style>
+@endsection
 </x-area-empresa-layout>

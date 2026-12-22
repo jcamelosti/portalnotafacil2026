@@ -60,6 +60,10 @@
                 </div>
             </form>
         </div>
+
+        @if ($certificadosVinculados->isNotEmpty())
+            @include('meu-cadastro._certificados')
+        @endif
     </div>
 
 @section('otherJS')

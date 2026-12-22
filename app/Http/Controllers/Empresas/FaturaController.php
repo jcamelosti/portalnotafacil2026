@@ -35,7 +35,7 @@ class FaturaController extends Controller
     }
 
     public function show($id){
-        $fatura = $this->faturaModel->find($id);
+        $fatura = $this->faturaModel->acessivelPor(auth()->user())->findOrFail($id);
         return view('faturas.show', compact('fatura'));
     }
 }

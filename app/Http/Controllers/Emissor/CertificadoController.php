@@ -190,9 +190,15 @@ class CertificadoController extends Controller
     {
         $data = $request->all();
 
+        // Só empresa própria ou compartilhada: o arquivo é gravado em disco com o CNPJ dela.
+        if ($request->filled('empresa_id')
+            && !$this->empresaModel->acessivelPor(Auth::id())->whereKey($request->get('empresa_id'))->exists()) {
+            abort(403, 'Você não possui permissão para acessar esta empresa.');
+        }
+
         $certificado = $this->certificadoModel
             //->where('user_id', Auth::user()->id)
-            ->where('empresa_id', $data['empresa_id'])
+            ->where('empresa_id', $data['empresa_id'] ?? null)
             ->first();
 
         if($certificado){
@@ -326,7 +332,7 @@ class CertificadoController extends Controller
 
         if(!$certificadoUpd){
             session()->flash('danger', 'Não foi possível atualizar o certificado.');
-            return redirect()->route('empresas-certificados.edit', $certificadoUpd->id);
+            return redirect()->route('empresas-certificados.index');
         }
 
         try{
@@ -347,7 +353,8 @@ class CertificadoController extends Controller
                 session()->flash('danger', 'Não foi possível atualizar o certificado.');
                 return redirect()->route('empresas-certificados.edit', $certificadoUpd->id)->withErrors($validator);
             }else{
-                $empresa = $this->empresaModel->find($request->get('empresa_id'));
+                // Sempre a empresa do certificado editado: o empresa_id enviado poderia apontar para outra.
+                $empresa = $this->empresaModel->find($certificadoUpd->empresa_id);
 
                 if($request->hasFile('certificado')){
                     $certificado = $request->file('certificado');

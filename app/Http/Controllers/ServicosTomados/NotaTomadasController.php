@@ -110,7 +110,16 @@ class NotaTomadasController extends Controller
                 'empresasList' => $empresasList
             ]);
         }else{
-            $empresaSelecionada = $this->empresaModel->find($request->get('empresa_id'));
+            // Só aceita empresa própria ou compartilhada com autorização (antes aceitava qualquer ID).
+            $empresaSelecionada = $this->empresaModel
+                ->acessivelPor($userId)
+                ->find($request->get('empresa_id'));
+
+            if (is_null($empresaSelecionada)) {
+                session()->flash('danger', 'Selecione uma empresa válida.');
+                return redirect()->route('servicos-tomados.selecionar-empresa');
+            }
+
             $license = $this->licenseModel
                 ->whereDate('validate', '>=', DB::raw('CURDATE()'))
                 ->where('empresa_id', $empresaSelecionada->id)->first();
@@ -132,7 +141,7 @@ class NotaTomadasController extends Controller
             }
 
             Session::put('empresa', $empresaSelecionada);
-            Session::put('empresa_selecionada', $request->get('empresa_id'));
+            Session::put('empresa_selecionada', $empresaSelecionada->id);
             return redirect()->route('servicos-tomados.index');
         }
     }
@@ -166,32 +175,52 @@ class NotaTomadasController extends Controller
         $inicio = Carbon::parse($data['data_inicio']);
         $fim    = Carbon::parse($data['data_fim']);
 
-        $documentos = DocumentoFiscalRecebido::select(
-            DB::raw("DATE_FORMAT(data_emissao_nfse, '%Y-%m') as periodo"),
-            DB::raw('COUNT(*) as total')
-        )
-        ->when(!empty($data['data_inicio']) && !empty($data['data_fim']), function ($query) use ($data) {
-            $query->whereBetween('data_emissao_nfse', [
-                $data['data_inicio'].' 00:00:00',
-                $data['data_fim'].' 23:59:59'
-            ]);
-        })
-        ->where('empresa_id', session()->get('empresa_selecionada'))
-        ->groupBy(DB::raw("DATE_FORMAT(data_emissao_nfse, '%Y-%m')"))
-        ->orderBy('periodo', 'desc')
-        ->paginate(6)
-        ->through(function ($item) {
-            $item->mes_ano = Carbon::createFromFormat(
-                'Y-m',
-                $item->periodo
-            )->locale('pt_BR')->translatedFormat('F/Y');
+        $baseQuery = DocumentoFiscalRecebido::query()
+            ->when(!empty($data['data_inicio']) && !empty($data['data_fim']), function ($query) use ($data) {
+                $query->whereBetween('data_emissao_nfse', [
+                    $data['data_inicio'].' 00:00:00',
+                    $data['data_fim'].' 23:59:59'
+                ]);
+            })
+            ->where('empresa_id', session()->get('empresa_selecionada'));
 
-            return $item;
-        });
+        // Indicadores do intervalo filtrado (todas as páginas).
+        $resumo = (clone $baseQuery)
+            ->selectRaw("COUNT(*) as total")
+            ->selectRaw("COALESCE(SUM(tipo_nota = 'E'), 0) as recebidas")
+            ->selectRaw("COALESCE(SUM(tipo_nota = 'S'), 0) as emitidas")
+            ->selectRaw("COALESCE(SUM(CASE WHEN tipo_nota = 'E' THEN valor ELSE 0 END), 0) as valor_recebidas")
+            ->selectRaw("COALESCE(SUM(CASE WHEN tipo_nota = 'S' THEN valor ELSE 0 END), 0) as valor_emitidas")
+            ->first();
+
+        $documentos = (clone $baseQuery)
+            ->select(
+                DB::raw("DATE_FORMAT(data_emissao_nfse, '%Y-%m') as periodo"),
+                DB::raw('COUNT(*) as total'),
+                DB::raw("SUM(tipo_nota = 'E') as recebidas"),
+                DB::raw("SUM(tipo_nota = 'S') as emitidas"),
+                DB::raw("SUM(CASE WHEN tipo_nota = 'E' THEN valor ELSE 0 END) as valor_recebidas"),
+                DB::raw("SUM(CASE WHEN tipo_nota = 'S' THEN valor ELSE 0 END) as valor_emitidas")
+            )
+            ->whereNotNull('data_emissao_nfse')
+            ->groupBy(DB::raw("DATE_FORMAT(data_emissao_nfse, '%Y-%m')"))
+            ->orderBy('periodo', 'desc')
+            ->paginate(6)
+            ->withQueryString()
+            ->through(function ($item) {
+                // '!' zera os campos não informados: sem ele, no dia 31 "2026-02" vira março.
+                $item->mes_ano = Carbon::createFromFormat(
+                    '!Y-m',
+                    $item->periodo
+                )->locale('pt_BR')->translatedFormat('F/Y');
+
+                return $item;
+            });
 
         return view('servicos-tomados.index')->with([
             'documentos' => $documentos,
             'data' => $data,
+            'resumo' => $resumo,
             'empresa' => $empresa
         ]);
     }
@@ -214,8 +243,18 @@ class NotaTomadasController extends Controller
 
     public function sincronizar(){
         $empresa = Empresa::where('id', session()->get('empresa_selecionada'))->first();
+
+        if (is_null($empresa)) {
+            return redirect()->route('servicos-tomados.selecionar-empresa');
+        }
+
         $certificadoCliente = Certificado::where('empresa_id', $empresa->id)
             ->first();
+
+        if (is_null($certificadoCliente)) {
+            session()->flash('danger', 'A empresa não possui certificado digital cadastrado. O certificado é necessário para consultar as notas no Ambiente Nacional.');
+            return redirect()->route('servicos-tomados.index');
+        }
 
         if(getenv("AMBIENTE_PRODUCAO") == 0){
             //desenvolvimento
@@ -262,7 +301,12 @@ class NotaTomadasController extends Controller
 
             return redirect()->route('servicos-tomados.index');
         } catch (\Exception $e) {
-            dd($e->getMessage(), $e);
+            Log::error('Erro ao iniciar a consulta de notas tomadas (DF-e).', [
+                'empresa_id' => $empresa->id,
+                'erro' => $e->getMessage(),
+            ]);
+            session()->flash('danger', 'Não foi possível iniciar a consulta das notas. Verifique o certificado digital e tente novamente.');
+            return redirect()->route('servicos-tomados.index');
         }
     }
 
@@ -273,21 +317,43 @@ class NotaTomadasController extends Controller
         }
         $empresa = Empresa::where('id', session()->get('empresa_selecionada'))->first();
         
-        $dataInicio = Carbon::createFromFormat('Y-m', $periodo)->startOfMonth();
-        $dataFim = Carbon::createFromFormat('Y-m', $periodo)->endOfMonth();
+        abort_unless(
+            preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $periodo),
+            422,
+            'Período inválido.'
+        );
 
-        $documentos = DocumentoFiscalRecebido::
+        $dataInicio = Carbon::createFromFormat('!Y-m', $periodo)->startOfMonth();
+        $dataFim = $dataInicio->copy()->endOfMonth();
+
+        $baseQuery = DocumentoFiscalRecebido::
             where('empresa_id', session()->get('empresa_selecionada'))
             ->whereBetween('data_emissao_nfse', [
-                $dataInicio,
-                $dataFim,
-            ])
+                $dataInicio->toDateString(),
+                $dataFim->toDateString(),
+            ]);
+
+        $resumo = (clone $baseQuery)
+            ->selectRaw("COUNT(*) as total")
+            ->selectRaw("COALESCE(SUM(tipo_nota = 'E'), 0) as recebidas")
+            ->selectRaw("COALESCE(SUM(tipo_nota = 'S'), 0) as emitidas")
+            ->selectRaw("COALESCE(SUM(CASE WHEN tipo_nota = 'E' THEN valor ELSE 0 END), 0) as valor_recebidas")
+            ->selectRaw("COALESCE(SUM(CASE WHEN tipo_nota = 'S' THEN valor ELSE 0 END), 0) as valor_emitidas")
+            ->first();
+
+        $documentos = (clone $baseQuery)
+            ->select(['id', 'empresa_id', 'nsu', 'tipo_nota', 'dados', 'doc_prestador', 'razao_social', 'data_emissao_nfse', 'valor'])
+            ->orderByDesc('data_emissao_nfse')
+            ->orderByDesc('id')
             ->paginate(10);
-       
+
         return view('servicos-tomados.listar')->with([
             'documentos' => $documentos,
+            'resumo' => $resumo,
+            'periodo' => $periodo,
+            'mesAno' => $dataInicio->locale('pt_BR')->translatedFormat('F/Y'),
             'empresa' => $empresa
-        ]);     
+        ]);
     }
 
     public function downloadPorPeriodo(string $periodo){

@@ -39,7 +39,7 @@
         "description": "Sistema emissor de NFS-e padrão Nacional e ABRASF.",
         "offers": {
             "@type": "Offer",
-            "price": "7.90",
+            "price": "12.90",
             "priceCurrency": "BRL"
         }
         }

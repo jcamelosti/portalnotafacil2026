@@ -6,10 +6,16 @@ use App\Http\Controllers\Admin\CodTribMunCodTribNacController;
 use App\Http\Controllers\Admin\EmpresaAtividadeController;
 use App\Http\Controllers\Admin\EmpresaCnaeController;
 use App\Http\Controllers\Admin\EmpresasController;
+use App\Http\Controllers\Admin\EmpresaTributacaoController;
+use App\Http\Controllers\Admin\EndPointController;
+use App\Http\Controllers\Admin\AcessoCertificadoController;
 use App\Http\Controllers\Admin\FaturaController;
 use App\Http\Controllers\Admin\LicencaController;
+use App\Http\Controllers\Admin\MigracaoController;
 use App\Http\Controllers\Admin\NbsController;
 use App\Http\Controllers\Admin\NotaController;
+use App\Http\Controllers\Admin\PlanoController;
+use App\Http\Controllers\Admin\PlanoVariacaoController;
 use App\Http\Controllers\Admin\ProtocoloController;
 use App\Http\Controllers\Admin\UsuariosController;
 use Illuminate\Support\Facades\Route;
@@ -92,10 +98,25 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca']],
                 )->name('empresa-nbs.update');
             });
 
+        // Login com certificado: vínculos, histórico e contestações
+        Route::get('acessos-certificado', [AcessoCertificadoController::class, 'index'])->name('acessos-certificado.index');
+        Route::delete('acessos-certificado/{acesso}', [AcessoCertificadoController::class, 'destroy'])->name('acessos-certificado.destroy');
+
         Route::get('usuarios/{usuario}/excluir', [UsuariosController::class, 'confirmarExclusao'])->name('usuarios.excluir');
         Route::resource('usuarios', UsuariosController::class);
         Route::resource('empresa-cnaes', EmpresaCnaeController::class);
         Route::resource('empresa-atividades', EmpresaAtividadeController::class);
+        // Tributação IBS/CBS por empresa (a emissão também grava nesta tabela via firstOrCreate)
+        Route::resource('empresas.tributacoes', EmpresaTributacaoController::class)
+            ->except(['show'])
+            ->parameters(['tributacoes' => 'tributacao']);
+        // Planos e suas variações (período/valor); a listagem de variações fica na edição do plano
+        Route::resource('planos', PlanoController::class)->except(['show']);
+        Route::resource('planos.variacoes', PlanoVariacaoController::class)
+            ->except(['index', 'show'])
+            ->parameters(['variacoes' => 'variacao']);
+        // Endpoints de emissão por município; sem exclusão (o registro libera o município no cadastro de empresa)
+        Route::resource('endpoints', EndPointController::class)->except(['show', 'destroy']);
         // Rotas específicas de licenças ANTES do resource, para não serem capturadas por licencas/{empresa}
         Route::group(['prefix' => 'licencas', 'as'=>'licencas.'], function () {
             Route::get('/licenca/{id}', [LicencaController::class, 'licenca'])->name('licenca');
@@ -107,6 +128,7 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca']],
             ->only(['index', 'edit', 'update'])
             ->parameters(['licencas' => 'empresa']);
         Route::get('certificados', [CertificadoController::class, 'index'])->name('certificados.index');
+        Route::patch('faturas/{fatura}/status', [FaturaController::class, 'alterarStatus'])->name('faturas.alterar-status');
         Route::resource('faturas', FaturaController::class);
         Route::resource('notas', NotaController::class);
         Route::get('notas/consultar-url/{nota}', [NotaController::class, 'obterUrlNfse'])->name('notas.consultar-url');     
@@ -116,6 +138,10 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'controle.licenca']],
 
         //atualizarRegimeEspecial
         Route::get('atualiza/dados/empresas/{id}', [EmpresasController::class, 'atualizarRegimeEspecial'])->name('empresas.dados-receita');
+
+        // Migrações do banco (substitui a antiga rota pública /executar-migrate)
+        Route::get('migracoes', [MigracaoController::class, 'index'])->name('migracoes.index');
+        Route::post('migracoes/executar', [MigracaoController::class, 'executar'])->name('migracoes.executar');
 
         Route::get("erros", [NotaController::class, 'errosUsuarios'])->name('erros-sistema');
         Route::get("validacoes", [NotaController::class, 'validacoes'])->name('validacoes-xml-sistema');

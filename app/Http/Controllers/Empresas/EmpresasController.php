@@ -12,8 +12,8 @@ use App\Models\License;
 use App\Models\Municipio;
 use App\Models\Nbs;
 use App\Models\Uf;
+use App\Services\Empresas\CadastroEmpresaService;
 use App\Services\FocuNfe\GestaoService;
-use App\Services\OpenCnpj\OpenCnpjService;
 use App\Traits\IssnetTrait;
 use App\Utilitarios\Utilitarios;
 use Carbon\Carbon;
@@ -47,8 +47,7 @@ class EmpresasController extends Controller
         EmpresaAtividade $atividadeModel,
         License $licenseModel, Certificado $certificadoModel, EmpresaCompartilhada $empresaCompartilhadaModel, Nbs $nbsModel,
         private CertificateManager $certManager, 
-        private GestaoService $focuNfeService,
-        private OpenCnpjService $openCnpjService
+        private GestaoService $focuNfeService
     )
     {
         $this->empresaModel = $empresaModel;
@@ -84,9 +83,19 @@ class EmpresasController extends Controller
         $campos = $request->all();
 
         $empresas = $this->empresaModel
+            ->select('empresas.*')
+            ->with('cidade')
+            // Última validade de licença (Y-m-d) numa única consulta. Alias diferente de
+            // validate_licenca: esse nome tem accessor no model, que consulta por linha e só retorna licença válida.
+            ->selectSub(function ($sub) {
+                $sub->from('licenses')
+                    ->selectRaw('MAX(validate)')
+                    ->whereColumn('licenses.empresa_id', 'empresas.id');
+            }, 'validade_licenca')
             ->orderBy('id', 'desc')
             ->where(function($query) use($campos) {
-                if(isset($campos['empresa_id']) && $campos['empresa_id'] != '0'){
+                // empty(): a opção "Selecione a Empresa" envia '' e não deve filtrar.
+                if(!empty($campos['empresa_id'])){
                     $query->where('id', $campos['empresa_id']);
                 }
             })
@@ -108,11 +117,31 @@ class EmpresasController extends Controller
                         ->where('empresas_compartilhadas.autorizado', 'S');
                 });
             })
-            ->paginate();
-        
+            ->paginate()
+            ->withQueryString();
+
+        // Indicadores sobre todas as empresas acessíveis ao usuário (sem o filtro da pesquisa).
+        $resumo = $this->empresaModel
+            ->where(function($q) use ($userId) {
+                $q->where('user_id', $userId)
+                ->orWhereExists(function($sub) use ($userId) {
+                    $sub->select(DB::raw(1))
+                        ->from('empresas_compartilhadas')
+                        ->whereColumn('empresas_compartilhadas.empresa_id', 'empresas.id')
+                        ->where('empresas_compartilhadas.solicitante_user_id', $userId)
+                        ->where('empresas_compartilhadas.autorizado', 'S');
+                });
+            })
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('COALESCE(SUM(user_id <> ?), 0) as compartilhadas', [$userId])
+            ->selectRaw('COALESCE(SUM(EXISTS(SELECT 1 FROM licenses WHERE licenses.empresa_id = empresas.id AND licenses.validate >= CURDATE())), 0) as licencas_ativas')
+            ->first();
+
         return view('empresas.index')->with([
             'empresas' => $empresas,
             'empresasList' => $empresasList,
+            'resumo' => $resumo,
+            'pesquisa' => ['empresa_id' => $campos['empresa_id'] ?? null],
             'user_id' => $userId
         ]);
     }
@@ -127,9 +156,6 @@ class EmpresasController extends Controller
         $referer = request()->headers->get('referer');
        
         $estados = $this->estadoModel->getListaEstados();
-        $cidades = $this->municipioModel->municipiosComEndPoint();
-        $uf_id = 9;
-        $cidades = $this->municipioModel->municipiosComEndPoint($uf_id);
         $atividades = [];
         $estado = null;
         $empresa = new Empresa();
@@ -149,7 +175,7 @@ class EmpresasController extends Controller
                     ->where('municipios_ibge.municipio', $dadosEmpresa['municipio'])
                     ->where('ufs.sigla', $dadosEmpresa['uf'])
                     ->first();
-                $dadosEmpresa['cidade_id'] = $cidade->codigo;
+                $dadosEmpresa['cidade_id'] = optional($cidade)->codigo;
                 $dadosEmpresa['ambiente_emissao'] = 'PRODUCAO';
                 $empresa->fill($dadosEmpresa);
                 $estado = $this->estadoModel->where('sigla', $dadosEmpresa['uf'])->first();
@@ -162,12 +188,16 @@ class EmpresasController extends Controller
         $ambientes_emissao = Empresa::getAmbienteEmissao();
         $regimes = $this->empresaModel->getRegimes();
 
+        // Cidades da UF da empresa (consulta por CNPJ) ou de GO (9), padrão anterior.
+        $uf_id = !empty($estado) ? $estado->id : 9;
+        $cidades = $this->municipioModel->municipiosComEndPoint($uf_id);
 
         return view('empresas.criar')->with([
             'empresa' => $empresa,
-            'uf_id' => !empty($estado) ? $estado->id : 9,
+            'uf_id' => $uf_id,
             'estados' => $estados,
             'cidades' => $cidades,
+            'ufSiglas' => $this->estadoModel->pluck('id', 'sigla'),
             'atividades' => $atividades,
             'reg_esp_trib' => $regimeEspecialTributacaoList,
             'estado' => $estado,
@@ -205,79 +235,17 @@ class EmpresasController extends Controller
         $dados = $request->all();
         $dados['user_id'] = Auth::user()->id;
 
-        $empresaExiste = $this->empresaModel->where('cpf_cnpj', preg_replace('/[^[:alnum:]_]/', '', $dados['cpf_cnpj']))->first();
+        $empresa = app(CadastroEmpresaService::class)->criarSeInexistente(Auth::user(), $dados);
 
-        if(!is_null($empresaExiste)){
+        if(!$empresa->wasRecentlyCreated){
             session()->flash('info', 'Não foi possível adicionar a Empresa. A empresa já encontra-se cadastrada no sistema.');
             return redirect()->back();
         }
 
-        //salvamento de dados cadastrais para empresas diversas para evitar erros
-        $opcaoSimplesNacional = (int) $dados['op_simp_nac'];
-        $dados['dados_cadastrais'] = json_encode([
-            'opcaoMei' => $opcaoSimplesNacional === 2 ? 1 : 2,
-            'optanteSimplesNacional' => in_array($opcaoSimplesNacional, [2, 3], true) ? 1 : 2,
-            'simplesNacional' => [],
-            'permiteOutrasDeducoes' => 2,
-            'permiteDescontoCondicionado' => 2,
-            'permiteDescontoIncondicionado' => 2,
-            'permiteExigibilidadeSuspensaDecisaoJudicial' => 2,
-            'permiteExigibilidadeSuspensaProcAdm' => 2,
-            'permiteTributarFora' => 2,
-            'tributacoesPermitidas' => [
-                'tribISSQN' => ['1'],
-            ],
-        ]);
+        $licencaTeste = Auth::user()->emPeriodoTeste();
 
-        /*if($dados['is_optante_simples_nac'] == 1){
-            $dados['op_simp_nac'] = 3;
-            $dados['regime_tributario'] = 'simples';
-            $dados['regime'] = 'simplesNacional';
-            
-            if($dados['is_mei'] != "0"){
-                $dados['op_simp_nac'] = 2;
-                $dados['regime_tributario'] = 'mei';
-                $dados['regime'] = 'simplesNacionalMEI';
-            }
-            $dados['regime'] = '-';
-        }else{
-            $dados['op_simp_nac'] = 1;
-            $dados['regime'] = 'regimeNormal';
-            $dados['regime_tributario'] = 'normal';
-        }*/
-
-        $empresa = $this
-            ->empresaModel
-            ->create($dados);
-
-        
-
-        //$this->saveOrUpdateSpedy($empresa);
-        //$this->saveOrUpdateFocuNfe($empresa);
-
-        if ($empresa->id != null) {
-            License::create([
-                'empresa_id' => $empresa->id,
-                'validate' => Carbon::now()->subDay(1)->format('Y-m-d')
-            ]);
-
-            try {
-                $this->openCnpjService->sincronizarCnaes($empresa);
-            } catch (Exception $e) {
-                Log::warning('OpenCNPJ: não foi possível sincronizar CNAEs da empresa ' . $empresa->id . ': ' . $e->getMessage());
-            }
-
-            // Busca os itens da LC 116 dos CNAEs da empresa e adiciona nas atividades
-            SincronizarAtividadesCnaeJob::dispatch($empresa->id);
-
-
-            Utilitarios::sendMessage('Nova empresa cadastrada: ' . $empresa->razao_social . ' - CNPJ: ' . $empresa->cpf_cnpj . ' - Usuário: ' . auth()->user()->id . '  ' .auth()->user()->name . ' - WhatsApp: ' . (auth()->user()->whatsapp ?: 'não informado'));
-
-            session()->flash('message', 'Empresa cadastrada com sucesso. Agora fale com o suporte para configurarmos a emissão de notas fiscais.');
-        } else {
-            session()->flash('message', 'Não foi possível adicionar a Empresa. Tente novamente');
-            return redirect()->back();
-        }
+        session()->flash('message', 'Empresa cadastrada com sucesso. Agora fale com o suporte para configurarmos a emissão de notas fiscais.'
+            . ($licencaTeste ? ' Licença de teste liberada até ' . Carbon::parse($empresa->licenca->validate)->format('d/m/Y') . '.' : ''));
 
         return redirect()->route('empresas.edit', $empresa->id);
     }
@@ -364,6 +332,7 @@ class EmpresasController extends Controller
             'reg_esp_trib' => $regimeEspecialTributacaoList,
             'regimes' => $regimes,
             'pendenciasParametrizacao' => $empresa->pendenciasParametrizacao(),
+            'ufSiglas' => $this->estadoModel->pluck('id', 'sigla'),
         ]);
     }
 
@@ -376,9 +345,24 @@ class EmpresasController extends Controller
      */
     public function update(Request $request, $id)
     {
-        $dados = $request->all();
+        // Somente os campos do formulário da área do cliente. Campos como user_id, plano_id,
+        // tokens FocusNFe e dados_cadastrais não podem ser alterados pelo cliente. O cpf_cnpj também não:
+        // ele identifica a empresa no login com certificado; a correção é feita pelo suporte (admin).
+        $dados = $request->only([
+            'razao_social', 'nome_fantasia', 'inscricao_municipal',
+            'email', 'telefone1', 'telefone2',
+            'cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade_id',
+            'disparar_email_tomador', 'empresa_atividade_id',
+            'sigla_provedor', 'ambiente_emissao', 'op_simp_nac', 'regime', 'regime_esp_tributacao',
+            'tp_regime_esp_trib_mun', 'tp_reg_apuracao_sn', 'num_ultimo_dps', 'serie_dps',
+        ]);
         $userId = Auth::user()->id;
-        $empresa = $this->empresaModel->find($id);
+        $empresa = $this->empresaModel->acessivelPor($userId)->find($id);
+
+        if (is_null($empresa)) {
+            session()->flash('danger', 'Empresa não encontrada ou você não tem permissão para editá-la.');
+            return redirect()->route('empresas.index');
+        }
 
         /*if($dados['is_optante_simples_nac'] == 1){
             $dados['op_simp_nac'] = 3;
@@ -397,16 +381,15 @@ class EmpresasController extends Controller
             $dados['regime_tributario'] = 'normal';
         }*/
 
-        $empresaCompartilhada = $this->empresaCompartilhadaModel->where('empresa_id', $id)
-            ->where('autorizado', 'S')
-            ->where('solicitante_user_id', $userId)->first();
-        
-        if( (!is_null($empresa) && $empresa->user_id != $userId) && is_null($empresaCompartilhada)){
-            session()->flash('message', 'Você não pode editar essa Empresa.');
-            return redirect()->route('empresas.edit', $id);
+        $empresa->fill($dados);
+
+        // Primeira gravação após o login com certificado: só agora se conhece a opção pelo Simples.
+        if ($empresa->cadastro_pendente) {
+            $empresa->dados_cadastrais = CadastroEmpresaService::dadosCadastraisPadrao((int) $empresa->op_simp_nac);
+            $empresa->cadastro_pendente = false;
         }
 
-        $empresa->update($dados);
+        $empresa->save();
 
         // Busca os itens da LC 116 dos CNAEs da empresa e adiciona nas atividades
         SincronizarAtividadesCnaeJob::dispatch($empresa->id);
@@ -499,11 +482,34 @@ class EmpresasController extends Controller
             }
 
             
+            // Lista para a tela: empresas acessíveis com a última validade de licença
+            // (mesma regra do POST: licença válida = validate >= hoje).
+            $empresas = $this->empresaModel
+                ->acessivelPor($userId)
+                ->select('empresas.id', 'empresas.user_id', 'empresas.razao_social', 'empresas.nome_fantasia', 'empresas.cpf_cnpj')
+                ->selectSub(function ($sub) {
+                    $sub->from('licenses')
+                        ->selectRaw('MAX(validate)')
+                        ->whereColumn('licenses.empresa_id', 'empresas.id');
+                }, 'validade_licenca')
+                ->orderBy('razao_social')
+                ->get();
+
             return view('empresas.selecionar_empresa',[
-                'empresasList' => $empresasList
+                'empresasList' => $empresasList,
+                'empresas' => $empresas,
             ]);
         }else{
-            $empresaSelecionada = $this->empresaModel->find($request->get('empresa_id'));
+            // Só aceita empresa própria ou compartilhada com autorização (antes aceitava qualquer ID).
+            $empresaSelecionada = $this->empresaModel
+                ->acessivelPor($userId)
+                ->find($request->get('empresa_id'));
+
+            if (is_null($empresaSelecionada)) {
+                session()->flash('danger', 'Selecione uma empresa válida.');
+                return redirect()->route('empresas.selecionar-empresa');
+            }
+
             $license = $this->licenseModel
                 ->whereDate('validate', '>=', DB::raw('CURDATE()'))
                 ->where('empresa_id', $empresaSelecionada->id)->first();
@@ -525,14 +531,25 @@ class EmpresasController extends Controller
             }
 
             Session::put('empresa', $empresaSelecionada);
-            Session::put('empresa_selecionada', $request->get('empresa_id'));
+            Session::put('empresa_selecionada', $empresaSelecionada->id);
             return redirect()->route('area-cliente');
         }
     }
 
     public function sincronizarDadosIss($empresaId){
+        $ehAdmin = Auth::user()->is_admin == 1;
+
+        // Admin sincroniza qualquer empresa; cliente, só as que acessa.
+        $empresa = $ehAdmin
+            ? $this->empresaModel->find($empresaId)
+            : $this->empresaModel->acessivelPor(Auth::id())->find($empresaId);
+
+        if (is_null($empresa)) {
+            session()->flash('danger', 'Empresa não encontrada.');
+            return redirect()->route($ehAdmin ? 'admin.empresas.index' : 'empresas.index');
+        }
+
         try{
-            $empresa = $this->empresaModel->find($empresaId);
             request()->session()->put('dados_empresa', $empresa);
 
             if(trim($empresa->inscricao_municipal) == '' || $empresa->inscricao_municipal == '00000'){
@@ -645,7 +662,11 @@ class EmpresasController extends Controller
             $empresa->save();
             
         }catch(\Exception $e){
-            dd($e->getMessage());
+            Log::error('Erro ao sincronizar dados cadastrais da empresa no provedor.', [
+                'empresa_id' => $empresa->id,
+                'erro' => $e->getMessage(),
+            ]);
+            session()->flash('danger', 'Não foi possível sincronizar os dados com a prefeitura. Tente novamente mais tarde.');
         }
 
         if(Auth::user()->is_admin == 1){
@@ -659,6 +680,7 @@ class EmpresasController extends Controller
         $userId = Auth::user()->id;
         
         $solicitacoes = $this->empresaCompartilhadaModel
+            ->with(['empresa', 'responsavel'])
             ->where('solicitante_user_id', $userId)
             //->where('autorizado', 'N')
             ->orderBy('created_at', 'desc')->paginate();
@@ -694,7 +716,7 @@ class EmpresasController extends Controller
                     'proprietario_user_id' => $empresaSolicitada->user_id,
                 ]);
 
-                session()->flash('sucess', 'Solicitação realizada com sucesso. Aguarde o usuário responsável pela empresa efetuar a liberação.');    
+                session()->flash('success', 'Solicitação realizada com sucesso. Aguarde o usuário responsável pela empresa efetuar a liberação.');    
             }else{
                 session()->flash('info', 'Você já solicitou acesso a esta empresa, verifique os status da liberação com o Usuário Responsável.');    
             }
@@ -709,6 +731,7 @@ class EmpresasController extends Controller
         $userId = Auth::user()->id;
         
         $solicitacoes = $this->empresaCompartilhadaModel
+            ->with(['empresa', 'solicitante'])
             ->where('proprietario_user_id', $userId)
             //->where('autorizado', 'N')
             ->orderBy('created_at', 'desc')->paginate();
@@ -869,7 +892,10 @@ class EmpresasController extends Controller
             ];
             $spedyService->setConfigurations($empresa->spedy_id, $dados);
         } catch (\RuntimeException $e) {
-            dd($e->getMessage());
+            Log::error('Erro ao configurar empresa na Spedy.', [
+                'empresa_id' => $empresa->id,
+                'erro' => $e->getMessage(),
+            ]);
         }
     }
 

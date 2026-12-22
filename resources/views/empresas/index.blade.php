@@ -1,305 +1,250 @@
-
 <x-area-cliente-layout title="Empresas">
+@php
+    $hoje = \Carbon\Carbon::today();
+    $filtroAtivo = !empty($pesquisa['empresa_id']);
+@endphp
+<div class="w-full px-4 py-6 sm:px-6 lg:px-8 space-y-5">
 
-    <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-                <h2 class="text-xl font-semibold text-gray-800">
-                    Empresas
-                </h2>
-                <p class="text-sm text-gray-500">
-                    Gerencie suas empresas e licenças.
-                </p>
-            </div>
+    {{-- Cabeçalho --}}
+    <div class="flex flex-wrap items-start justify-between">
+        <div class="mb-3 mr-4">
+            <h1 class="text-2xl font-bold text-gray-800">Minhas empresas</h1>
+            <p class="mt-1 text-sm text-gray-500">Consulte e gerencie as empresas vinculadas à sua conta e as licenças de cada uma.</p>
         </div>
-    </x-slot>
-
-    <div class="py-8 mx-auto w-full sm:px-6 lg:px-8">
-
-        {{-- Cabeçalho e ações --}}
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-
-            <div class="p-5">
-
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-
-                    <div>
-                        <h1 class="text-lg font-bold text-gray-800">
-                            Minhas Empresas
-                        </h1>
-
-                        <p class="text-sm text-gray-500 mt-1">
-                            Consulte e gerencie as empresas vinculadas à sua conta.
-                        </p>
-                    </div>
-
-                    <div class="flex flex-col sm:flex-row flex-wrap gap-2">
-
-                        <a href="{{ route('empresas.listar-solicitacao-acesso-empresa') }}"
-                           class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition">
-
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-                            </svg>
-
-                            Compartilhamento
-                        </a>
-
-                        <a href="{{ route('empresas.adicionar') }}"
-                           class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition">
-
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M21 21l-4.35-4.35M11 19a8 8 0 110-16 8 8 0 010 16z"/>
-                            </svg>
-
-                            Adicionar por CNPJ
-                        </a>
-
-                        <a href="{{ route('empresas.create') }}"
-                           class="inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-sm transition">
-
-                            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M12 4v16m8-8H4"/>
-                            </svg>
-
-                            Nova Empresa
-                        </a>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            {{-- Pesquisa --}}
-            <div class="px-4 py-3 mb-8 bg-white ">
-                {!! Form::open(['route' => 'empresas.index', 'method' => 'GET']) !!}
-                <label class="block text-sm">
-                    <span class="text-gray-700 ">Empresa:</span>
-                    {!! Form::select('empresa_id', $empresasList, isset($pesquisa['empresa_id']) ? $pesquisa['empresa_id'] : null, ['class' => 'select2  block w-full mt-1 text-sm    form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
-                    @if ($errors->has('empresa_id'))
-                        <span class="text-xs text-red-600 ">
-                            <strong>{{ $errors->first('empresa_id') }}</strong>
-                        </span>
-                    @endif
-                </label>
-                
-                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                     <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto ml-2">
-                        <a href="{{ route('empresas.index') }}"
-                        class="inline-flex justify-center w-full rounded-md border border-gray-300 px-4 py-2 bg-white text-base leading-6 font-medium text-gray-700 shadow-sm hover:text-gray-500 focus:outline-none focus:border-blue-300 focus:shadow-outline-blue transition ease-in-out duration-150 sm:text-sm sm:leading-5">
-                           Limpar Pesquisa
-                        </a>
-                    </span>
-                    <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
-                        <button type="submit" type="button"
-                            class="inline-flex justify-center w-full rounded-md border border-transparent px-4 py-2 bg-green-600 text-base leading-6 font-medium text-white shadow-sm hover:bg-green-500 focus:outline-none focus:border-green-700 focus:shadow-outline-green transition ease-in-out duration-150 sm:text-sm sm:leading-5">
-                            Pesquisar
-                        </button>
-                    </span>
-                </div>
-                {!! Form::close() !!}
-            </div>
+        <div class="flex flex-wrap items-center">
+            <a href="{{ route('empresas.listar-solicitacao-acesso-empresa') }}"
+               class="inline-flex items-center px-4 py-2 mb-2 mr-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Compartilhamento
+            </a>
+            <a href="{{ route('empresas.adicionar') }}"
+               class="inline-flex items-center px-4 py-2 mb-2 mr-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                Adicionar por CNPJ
+            </a>
+            <a href="{{ route('empresas.create') }}"
+               class="inline-flex items-center px-4 py-2 mb-2 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-md hover:bg-blue-700">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                Nova empresa
+            </a>
         </div>
-
-        {{-- Mensagens --}}
-        <div class="mt-4">
-            @include('components.mensagens')
-        </div>
-
-        {{-- Legenda --}}
-        <div class="flex flex-wrap items-center gap-4 mt-6 mb-4 text-xs text-gray-600">
-
-            <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full bg-green-500"></span>
-                Empresa integrada
-            </div>
-
-            <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full bg-gray-400"></span>
-                Empresa não integrada
-            </div>
-
-            <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full bg-green-500"></span>
-                Licença válida
-            </div>
-
-            <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full bg-red-500"></span>
-                Licença vencida
-            </div>
-
-        </div>
-
-        {{-- Listagem em cards --}}
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-
-            @forelse ($empresas as $item)
-
-                <div class="bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-lg transition duration-200 overflow-hidden
-                    {{ $item->id_integracao != '' ? 'border-l-4 border-l-green-500' : 'border-l-4 border-l-gray-300' }}">
-
-                    {{-- Conteúdo --}}
-                    <div class="p-5">
-
-                        {{-- Nome e situação --}}
-                        <div class="flex items-start justify-between gap-3">
-
-                            <div class="min-w-0 flex-1">
-
-                                <h3 class="text-base font-bold text-gray-800 leading-snug break-words">
-                                    {{ $item->razao_social }}
-                                </h3>
-
-                                <p class="text-xs text-gray-500 mt-2 uppercase font-semibold">
-                                    CNPJ / CPF
-                                </p>
-
-                                <p class="text-sm font-semibold text-gray-700 mt-1">
-                                    {{ $item->cpf_cnpj }}
-                                </p>
-
-                            </div>
-
-                            {{-- Integração --}}
-                            @if($item->id_integracao != '')
-                                <span class="shrink-0 inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
-                                    Integrada
-                                </span>
-                            @else
-                                <span class="shrink-0 inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
-                                    Não integrada
-                                </span>
-                            @endif
-
-                        </div>
-
-                        {{-- Informações da licença --}}
-                        <div class="mt-5 pt-4 border-t border-gray-100">
-
-                            <div class="flex items-center justify-between gap-2">
-
-                                <div>
-                                    <p class="text-xs text-gray-500 uppercase font-semibold tracking-wide">
-                                        Licença
-                                    </p>
-
-                                    @if($item->validate_licenca != '')
-                                        <p class="text-sm font-semibold text-green-700 mt-1">
-                                            Válida até {{ $item->validate_licenca }}
-                                        </p>
-                                    @else
-                                        <p class="text-sm font-semibold text-red-600 mt-1">
-                                            Vencida ou não cadastrada
-                                        </p>
-                                    @endif
-                                </div>
-
-                                @if($item->validate_licenca != '')
-                                    <span class="w-9 h-9 flex items-center justify-center rounded-full bg-green-100 text-green-600">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M5 13l4 4L19 7"/>
-                                        </svg>
-                                    </span>
-                                @else
-                                    <span class="w-9 h-9 flex items-center justify-center rounded-full bg-red-100 text-red-600">
-                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                                  d="M6 18L18 6M6 6l12 12"/>
-                                        </svg>
-                                    </span>
-                                @endif
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    {{-- Ações --}}
-                    <div class="bg-gray-50 border-t border-gray-200 px-5 py-3">
-
-                        <div class="flex flex-wrap items-center gap-2">
-
-                            <a href="{{ route('empresas.edit', $item->id) }}"
-                               class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 transition">
-
-                                <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                          d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                                </svg>
-
-                                Editar
-                            </a>
-
-                            @if($item->user_id == $user_id)
-
-                                <a href="{{ route('licenca.renovacao', ['id' => $item->id]) }}"
-                                   class="flex-1 inline-flex items-center justify-center px-3 py-2 rounded-lg text-white text-xs font-semibold transition
-                                   {{ $item->validate_licenca != '' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700' }}">
-
-                                    <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                              d="M4 4v5h5M20 20v-5h-5M5.64 5.64A9 9 0 0119 12m-14 0a9 9 0 0013.36 6.36"/>
-                                    </svg>
-
-                                    Renovar Licença
-                                </a>
-
-                            @endif
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            @empty
-
-                <div class="col-span-full bg-white rounded-xl border border-gray-200 p-10 text-center">
-
-                    <div class="flex justify-center mb-4">
-                        <div class="w-16 h-16 rounded-full bg-gray-100 flex items-center justify-center">
-                            <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                      d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/>
-                            </svg>
-                        </div>
-                    </div>
-
-                    <h3 class="text-base font-semibold text-gray-800">
-                        Nenhuma empresa encontrada
-                    </h3>
-
-                    <p class="text-sm text-gray-500 mt-1">
-                        Você ainda não possui empresas cadastradas ou a pesquisa não retornou resultados.
-                    </p>
-
-                    <a href="{{ route('empresas.create') }}"
-                       class="inline-flex items-center mt-5 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition">
-
-                        Adicionar Empresa
-                    </a>
-
-                </div>
-
-            @endforelse
-
-        </div>
-
-        {{-- Paginação --}}
-        <div class="mt-8">
-            {!! $empresas->links('pagination') !!}
-        </div>
-
     </div>
 
-    @section('jquery')
-    @endsection
+    @include('components.mensagens')
 
+    {{-- Indicadores --}}
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div class="flex items-center p-4 bg-white rounded-lg shadow-xs">
+            <div class="flex-shrink-0 p-3 mr-4 rounded-full bg-blue-100 text-blue-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>
+            </div>
+            <div>
+                <p class="text-xs font-semibold uppercase text-gray-500">Empresas</p>
+                <p class="text-xl font-bold text-gray-800">{{ (int) $resumo->total }}</p>
+            </div>
+        </div>
+        <div class="flex items-center p-4 bg-white rounded-lg shadow-xs">
+            <div class="flex-shrink-0 p-3 mr-4 rounded-full bg-green-100 text-green-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+            </div>
+            <div>
+                <p class="text-xs font-semibold uppercase text-gray-500">Licença ativa</p>
+                <p class="text-xl font-bold text-gray-800">{{ (int) $resumo->licencas_ativas }}</p>
+            </div>
+        </div>
+        <div class="flex items-center p-4 bg-white rounded-lg shadow-xs">
+            <div class="flex-shrink-0 p-3 mr-4 rounded-full bg-red-100 text-red-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+            </div>
+            <div>
+                <p class="text-xs font-semibold uppercase text-gray-500">Licença vencida</p>
+                <p class="text-xl font-bold text-gray-800">{{ max(0, (int) $resumo->total - (int) $resumo->licencas_ativas) }}</p>
+            </div>
+        </div>
+        <div class="flex items-center p-4 bg-white rounded-lg shadow-xs">
+            <div class="flex-shrink-0 p-3 mr-4 rounded-full bg-purple-100 text-purple-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></svg>
+            </div>
+            <div>
+                <p class="text-xs font-semibold uppercase text-gray-500">Compartilhadas comigo</p>
+                <p class="text-xl font-bold text-gray-800">{{ (int) $resumo->compartilhadas }}</p>
+            </div>
+        </div>
+    </div>
+
+    {{-- Pesquisa --}}
+    <div class="bg-white rounded-lg shadow-xs">
+        {!! Form::open(['route' => 'empresas.index', 'method' => 'GET', 'class' => 'p-4 grid md:grid-cols-12 gap-4 items-end']) !!}
+            <div class="md:col-span-8">
+                <label class="block text-sm" for="empresa_filtro">
+                    <span class="font-medium text-gray-700">Empresa</span>
+                </label>
+                {!! Form::select('empresa_id', $empresasList, $pesquisa['empresa_id'] ?? null, [
+                    'id' => 'empresa_filtro',
+                    'class' => 'block w-full mt-1 text-sm form-select focus:border-blue-400 focus:outline-none focus:shadow-outline-blue',
+                ]) !!}
+                @if ($errors->has('empresa_id'))
+                    <span class="text-xs text-red-600">{{ $errors->first('empresa_id') }}</span>
+                @endif
+            </div>
+            <div class="flex md:col-span-4">
+                <button type="submit"
+                        class="inline-flex items-center justify-center flex-1 px-4 py-2 rounded-lg bg-gray-800 text-sm font-semibold text-white hover:bg-gray-900">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    Pesquisar
+                </button>
+                @if ($filtroAtivo)
+                    <a href="{{ route('empresas.index') }}"
+                       class="inline-flex items-center justify-center px-4 py-2 ml-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        Limpar
+                    </a>
+                @endif
+            </div>
+        {!! Form::close() !!}
+    </div>
+
+    {{-- Listagem --}}
+    <div class="bg-white rounded-lg shadow-xs">
+        @if ($empresas->count())
+            <div class="w-full overflow-x-auto">
+                <table class="w-full whitespace-no-wrap">
+                    <thead>
+                        <tr class="text-xs font-semibold tracking-wide text-left text-gray-500 uppercase border-b bg-gray-50">
+                            <th class="px-5 py-3">Empresa</th>
+                            <th class="px-5 py-3">Município</th>
+                            <th class="px-5 py-3">Integração</th>
+                            <th class="px-5 py-3">Licença</th>
+                            <th class="px-5 py-3 text-right">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y text-sm text-gray-700">
+                        @foreach ($empresas as $item)
+                            @php
+                                $validade = $item->validade_licenca ? \Carbon\Carbon::parse($item->validade_licenca) : null;
+                                $licencaAtiva = $validade && $validade->gte($hoje);
+                                $propria = $item->user_id == $user_id;
+                            @endphp
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-5 py-3">
+                                    <div class="flex items-center">
+                                        <span class="flex-shrink-0 flex items-center justify-center w-10 h-10 mr-3 rounded-full bg-blue-100 text-blue-700 text-sm font-bold">
+                                            {{ mb_strtoupper(mb_substr($item->razao_social ?: $item->nome_fantasia ?: '?', 0, 1)) }}
+                                        </span>
+                                        <div>
+                                            <a href="{{ route('empresas.edit', $item->id) }}" class="block font-semibold text-gray-800 hover:text-blue-700 truncate" style="max-width: 24rem;" title="{{ $item->razao_social }}">
+                                                {{ $item->razao_social ?: $item->nome_fantasia }}
+                                            </a>
+                                            <span class="block text-xs text-gray-500">
+                                                {{ $item->cpf_cnpj_fmt }}
+                                                @if ($item->is_mei == '1')
+                                                    · MEI
+                                                @endif
+                                                @unless ($propria)
+                                                    · <span class="font-semibold text-purple-700">Compartilhada</span>
+                                                @endunless
+                                            </span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-5 py-3 text-gray-600">
+                                    {{ optional($item->cidade)->municipio ?? '-' }}
+                                </td>
+                                <td class="px-5 py-3">
+                                    @if ($item->id_integracao != '')
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                                            <span class="w-2 h-2 mr-1 rounded-full bg-green-500"></span>Integrada
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">
+                                            <span class="w-2 h-2 mr-1 rounded-full bg-gray-400"></span>Não integrada
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3">
+                                    @if ($licencaAtiva)
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                                            <span class="w-2 h-2 mr-1 rounded-full bg-green-500"></span>Ativa
+                                        </span>
+                                        <span class="block mt-1 text-xs text-gray-500">até {{ $validade->format('d/m/Y') }}</span>
+                                    @elseif ($validade)
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                                            <span class="w-2 h-2 mr-1 rounded-full bg-red-500"></span>Vencida
+                                        </span>
+                                        <span class="block mt-1 text-xs text-gray-500">em {{ $validade->format('d/m/Y') }}</span>
+                                    @else
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                                            <span class="w-2 h-2 mr-1 rounded-full bg-red-500"></span>Sem licença
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3 text-right">
+                                    <a href="{{ route('empresas.edit', $item->id) }}"
+                                       class="inline-flex items-center px-3 py-1 rounded-md border border-gray-300 bg-white text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                                        Editar
+                                    </a>
+                                    @if ($propria)
+                                        <a href="{{ route('licenca.renovacao', ['id' => $item->id]) }}"
+                                           class="inline-flex items-center px-3 py-1 ml-1 rounded-md text-xs font-semibold text-white {{ $licencaAtiva ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700' }}">
+                                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                                            Renovar licença
+                                        </a>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+            @if ($empresas->hasPages())
+                <div class="px-5 py-3 border-t">
+                    {!! $empresas->links('pagination') !!}
+                </div>
+            @endif
+        @else
+            <div class="flex flex-col items-center justify-center py-16 px-4 text-center">
+                <div class="p-4 mb-4 rounded-full bg-gray-100 text-gray-400">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/></svg>
+                </div>
+                <h3 class="text-base font-semibold text-gray-800">{{ $filtroAtivo ? 'Nenhuma empresa encontrada' : 'Você ainda não tem empresas' }}</h3>
+                <p class="mt-1 max-w-md text-sm text-gray-500">
+                    {{ $filtroAtivo ? 'A pesquisa não retornou resultados.' : 'Cadastre uma empresa informando o CNPJ: buscamos os dados na Receita Federal para você.' }}
+                </p>
+                <div class="flex flex-wrap justify-center mt-5">
+                    <a href="{{ route('empresas.adicionar') }}"
+                       class="inline-flex items-center px-4 py-2 mb-2 mr-2 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-md hover:bg-blue-700">
+                        Adicionar por CNPJ
+                    </a>
+                    <a href="{{ route('empresas.create') }}"
+                       class="inline-flex items-center px-4 py-2 mb-2 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                        Cadastrar manualmente
+                    </a>
+                </div>
+            </div>
+        @endif
+    </div>
+</div>
+
+@section('jquery')
+<link href="https://cdn.jsdelivr.net/npm/tom-select/dist/css/tom-select.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
+<script>
+    new TomSelect('#empresa_filtro', {
+        allowEmptyOption: true,
+        placeholder: 'Todas as empresas: digite o CNPJ ou a razão social',
+        render: {
+            no_results: function () {
+                return '<div class="no-results">Nenhuma empresa encontrada</div>';
+            }
+        }
+    });
+</script>
+<style>
+    .ts-wrapper { margin-top: .25rem; }
+    .ts-wrapper .ts-control { border-radius: .375rem; padding: .55rem .75rem; border-color: #d2d6dc; min-height: 42px; font-size: .875rem; }
+    .ts-wrapper.focus .ts-control { border-color: #76a9fa; box-shadow: 0 0 0 3px rgba(118, 169, 250, .45); }
+    .ts-dropdown { font-size: .875rem; border-radius: .375rem; }
+    .ts-dropdown .active { background-color: #ebf5ff; color: #1e429f; }
+</style>
+@endsection
 </x-area-cliente-layout>

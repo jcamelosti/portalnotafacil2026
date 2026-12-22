@@ -173,6 +173,7 @@ class Dps implements DpsInterface
             true
         );
 
+        //REMOVIDO DAQUI PARA TESTE DE ENVIO DE NFSE PARA SEFIN isso só em hmg neste local - 10/12/2026
         if(isset($this->std->infdps->finnfse) && $this->std->infdps->finnfse !== '') {
             $this->dom->addChild(
                 $infdps_inner,
@@ -760,10 +761,24 @@ class Dps implements DpsInterface
             $informarAliquota = true;
         }
         
-        if (
+        /*if (
             $this->std->infdps->valores->trib->tribmun->tpretissqn !== '1' && 
             isset($this->std->infdps->valores->trib->tribmun->paliq) 
             && $informarAliquota
+        ) {
+            $this->dom->addChild(
+                $tribmun_inner,
+                'pAliq',
+                $this->std->infdps->valores->trib->tribmun->paliq,
+                true
+            );
+        }*/
+
+        if (
+            $this->std->infdps->valores->trib->tribmun->tpretissqn !== '1' &&
+            isset($this->std->infdps->valores->trib->tribmun->paliq) &&
+            (float) $this->std->infdps->valores->trib->tribmun->paliq > 0 &&
+            $informarAliquota
         ) {
             $this->dom->addChild(
                 $tribmun_inner,
@@ -857,55 +872,56 @@ class Dps implements DpsInterface
             $tottrib_inner = $this->dom->createElement('totTrib');
             $trib_inner->appendChild($tottrib_inner);
         }
-
-        if (isset($this->std->infdps->valores->trib->totTrib->vtottrib)) {
+        
+        if (isset($this->std->infdps->valores->trib->tottrib->vtottrib)) {
             $vtottrib_inner = $this->dom->createElement('vTotTrib');
             $tottrib_inner->appendChild($vtottrib_inner);
-            if (isset($this->std->infdps->valores->trib->totTrib->vtottrib->vtottribfed)) {
+            if (isset($this->std->infdps->valores->trib->tottrib->vtottrib->vtottribfed)) {
                 $this->dom->addChild(
                     $vtottrib_inner,
                     'vTotTribFed',
-                    $this->std->infdps->valores->trib->totTrib->vtottrib->vtottribfed
+                    $this->std->infdps->valores->trib->tottrib->vtottrib->vtottribfed
                 );
             }
-            if (isset($this->std->infdps->valores->trib->totTrib->vtottrib->vtottribest)) {
+            if (isset($this->std->infdps->valores->trib->tottrib->vtottrib->vtottribest)) {
                 $this->dom->addChild(
                     $vtottrib_inner,
                     'vTotTribEst',
-                    $this->std->infdps->valores->trib->totTrib->vtottrib->vtottribest
+                    $this->std->infdps->valores->trib->tottrib->vtottrib->vtottribest
                 );
             }
-            if (isset($this->std->infdps->valores->trib->totTrib->vtottrib->vtottribmun)) {
+            if (isset($this->std->infdps->valores->trib->tottrib->vtottrib->vtottribmun)) {
                 $this->dom->addChild(
                     $vtottrib_inner,
                     'vTotTribMun',
-                    $this->std->infdps->valores->trib->totTrib->vtottrib->vtottribmun
+                    $this->std->infdps->valores->trib->tottrib->vtottrib->vtottribmun
                 );
             }
         }
-        if (isset($this->std->infdps->valores->trib->totTrib->ptottrib)) {
+
+        if (isset($this->std->infdps->valores->trib->tottrib->ptottrib)) {
             $ptottrib_inner = $this->dom->createElement('pTotTrib');
             $tottrib_inner->appendChild($ptottrib_inner);
 
-            if (isset($this->std->infdps->valores->trib->totTrib->ptottrib->ptottribfed)) {
+            if (isset($this->std->infdps->valores->trib->tottrib->ptottrib->ptottribfed)) {
                 $this->dom->addChild(
                     $ptottrib_inner,
                     'pTotTribFed',
-                    $this->std->infdps->valores->trib->totTrib->ptottrib->ptottribfed
+                    $this->std->infdps->valores->trib->tottrib->ptottrib->ptottribfed
                 );
             }
-            if (isset($this->std->infdps->valores->trib->totTrib->ptottrib->ptottribest)) {
+            if (isset($this->std->infdps->valores->trib->tottrib->ptottrib->ptottribest)) {
                 $this->dom->addChild(
                     $ptottrib_inner,
                     'pTotTribEst',
-                    $this->std->infdps->valores->trib->totTrib->ptottrib->ptottribest
+                    $this->std->infdps->valores->trib->tottrib->ptottrib->ptottribest
                 );
             }
-            if (isset($this->std->infdps->valores->trib->totTrib->ptottrib->ptottribmun)) {
+            if (isset($this->std->infdps->valores->trib->tottrib->ptottrib->ptottribmun)) {
                 $this->dom->addChild(
                     $ptottrib_inner,
                     'pTotTribMun',
-                    $this->std->infdps->valores->trib->totTrib->ptottrib->ptottribmun
+                    $this->std->infdps->valores->trib->tottrib->ptottrib->ptottribmun
                 );
             }
         }
@@ -930,7 +946,7 @@ class Dps implements DpsInterface
         if (isset($this->std->infdps->ibscbs)) {
             $ibscbs_inner = $this->dom->createElement('IBSCBS');
             $infdps_inner->appendChild($ibscbs_inner);
-
+            //$std->infDPS->ibscbs->indfinal
             if(isset($this->std->infdps->ibscbs->finnfse) && $this->std->infdps->ibscbs->finnfse !== '') {
                 $this->dom->addChild(
                     $ibscbs_inner,

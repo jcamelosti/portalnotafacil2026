@@ -36,11 +36,11 @@ class LicenseLog extends Model
 
     public function planoAnterior()
     {
-        return $this->belongsTo(Plano::class, 'plano_anterior_id');
+        return $this->belongsTo(Plano::class, 'plano_anterior_id')->withTrashed();
     }
 
     public function planoNovo()
     {
-        return $this->belongsTo(Plano::class, 'plano_novo_id');
+        return $this->belongsTo(Plano::class, 'plano_novo_id')->withTrashed();
     }
 }

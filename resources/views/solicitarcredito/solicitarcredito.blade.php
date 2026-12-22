@@ -97,7 +97,7 @@
                       d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z"/>
             </svg>
 
-            {{--
+            
             <p class="text-sm text-gray-700">
                 Os pagamentos são processados pela <strong>InfinitePay</strong>.
                 Após a realização do pagamento pode levar alguns minutos para que
@@ -109,9 +109,9 @@
                 <br><br>
                 Ao clicar em "Inserir Crédito Agora", você será redirecionado para a plataforma de pagamento da InfinitePay.
             </p>
-            --}}
+            
 
-            <div class="text-sm text-gray-700 space-y-2">
+            <!--div class="text-sm text-gray-700 space-y-2">
                 <p class="font-semibold text-blue-800">Como funciona o pagamento</p>
                 <p>
                     Os pagamentos são processados pelo <strong>Mercado Pago</strong>.
@@ -123,7 +123,7 @@
                     porém a notificação de confirmação pode levar alguns minutos para
                     aparecer na plataforma.
                 </p>
-            </div>
+            </div-->
         </div>
     </div>
 

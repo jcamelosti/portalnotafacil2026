@@ -7,6 +7,7 @@ use App\Models\License;
 use App\Models\User;
 use App\Services\Usuarios\ExclusaoUsuarioService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -50,10 +51,19 @@ class UsuariosController extends Controller
 
         $usersList = $this->userModel->listEmpresasCountByUser();
 
+        // Indicadores gerais (independentes do filtro), em uma única consulta.
+        $resumo = DB::table('users')->selectRaw("
+                COUNT(*) as total,
+                COALESCE(SUM(is_admin = '1'), 0) as administradores,
+                COALESCE(SUM(email_verified_at IS NULL), 0) as nao_verificados,
+                COALESCE(SUM(whatsapp IS NULL OR whatsapp = ''), 0) as sem_whatsapp
+            ")->first();
+
         return view('admin.usuarios.index')->with([
             'users' => $users,
             'usersList' => $usersList,
             'pesquisa' => $campos,
+            'resumo' => $resumo,
         ]);
     }
 
@@ -91,6 +101,7 @@ class UsuariosController extends Controller
                 'empresas.id',
                 'empresas.razao_social',
                 'empresas.cpf_cnpj',
+                'empresas.user_id',
                 'licenses.validate as validate_licenca',
                 'planos.id as plano_id',
                 'planos.plano_nome',

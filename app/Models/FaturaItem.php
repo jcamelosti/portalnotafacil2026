@@ -19,11 +19,12 @@ class FaturaItem extends Model
     ];
 
     public function plano(){
-        return $this->belongsTo(Plano::class);
+        // withTrashed: faturas antigas continuam exibindo plano/variação excluídos
+        return $this->belongsTo(Plano::class)->withTrashed();
     }
     
     public function variacaoPlano(){
-        return $this->belongsTo(PlanoVariacao::class);
+        return $this->belongsTo(PlanoVariacao::class)->withTrashed();
     }
     
     public function fatura(){

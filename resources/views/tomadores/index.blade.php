@@ -1,162 +1,145 @@
 <x-area-empresa-layout title="Tomadores">
-    <x-slot name="header">
-        <h2 class="text-xl font-semibold leading-tight text-gray-800">
-            {{ __('Tomadores') }}
-        </h2>
-    </x-slot>
+<div class="w-full px-4 py-6 sm:px-6 lg:px-8 space-y-5">
 
-    <div class="py-10 mx-auto w-full sm:px-6 lg:px-8">
-        <div class="bg-white overflow-hidden shadow-xl sm:rounded-lg py-1">
-            <h1 class="px-4 py-3">
-                Tomadores
-                <p class="mt-1 max-w-2xl text-sm text-gray-500">
-                    Listagem
-                </p>
-            </h1>
+    {{-- CABEÇALHO --}}
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Tomadores</h1>
+            <p class="mt-1 text-sm text-gray-500">{{ $total }} {{ $total == 1 ? 'tomador cadastrado' : 'tomadores cadastrados' }} para esta empresa</p>
+        </div>
 
-            <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
-                    <a href="{{ route('tomadores.create_ext') }}"
-                        class="inline-flex justify-center w-full rounded-md border border-blue-700 px-4 py-2 bg-white text-base leading-6 font-medium text-gray-700 shadow-sm hover:text-gray-500 focus:outline-none focus:border-blue-300 focus:shadow-outline-blue transition ease-in-out duration-150 sm:text-sm sm:leading-5">
-                    Adicionar Tomador(Exterior)
-                    </a>
-                </span>
-                <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
-                    <a href="{{ route('tomadores.create') }}"
-                        class="inline-flex justify-center w-full rounded-md border border-blue-700 px-4 py-2 bg-white text-base leading-6 font-medium text-gray-700 shadow-sm hover:text-gray-500 focus:outline-none focus:border-blue-300 focus:shadow-outline-blue transition ease-in-out duration-150 sm:text-sm sm:leading-5">
-                    Adicionar
-                    </a>
-                </span>
-            </div>
+        <div class="flex flex-wrap items-center mt-4 md:mt-0">
+            <a href="{{ route('tomadores.create_ext') }}"
+               class="inline-flex items-center px-4 py-2 mr-2 mb-2 md:mb-0 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                Tomador no exterior
+            </a>
+            <a href="{{ route('tomadores.create') }}"
+               class="inline-flex items-center px-4 py-2 mr-2 mb-2 md:mb-0 rounded-lg border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+                Cadastro manual
+            </a>
+            <a href="{{ route('tomadores.adicionar') }}"
+               class="inline-flex items-center px-4 py-2 mb-2 md:mb-0 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-md hover:bg-blue-700">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                Novo tomador (buscar CNPJ)
+            </a>
+        </div>
+    </div>
 
-            <div class="px-4 py-3 mb-8 bg-white ">
-                {!! Form::open(['route'=>'tomadores.index', 'method'=>'GET']) !!}
-                <label class="block text-sm">
-                    <span class="text-gray-700 ">Tomadores:</span>
-                    {!! Form::select('tomador_id', $tomadoresList, isset($pesquisa['tomador_id']) ? $pesquisa['tomador_id'] : null, ['class'=>'select2 block w-full mt-1 text-sm    form-select focus:border-purple-400 focus:outline-none focus:shadow-outline-purple :shadow-outline-gray']) !!}
-                    @if ($errors->has('tomador_id'))
-                        <span class="text-xs text-red-600 ">
-                            <strong>{{ $errors->first('tomador_id') }}</strong>
-                        </span>
-                    @endif
+    @include('components.mensagens')
+
+    {{-- BUSCA --}}
+    <div class="bg-white rounded-lg shadow-xs">
+        <form method="GET" action="{{ route('tomadores.index') }}" class="p-4">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <label class="block text-sm md:col-span-10">
+                    <span class="text-gray-700">Buscar tomador</span>
+                    <input type="text" name="busca" value="{{ $busca }}"
+                           placeholder="Razão social, nome fantasia, e-mail ou CPF/CNPJ"
+                           class="block w-full mt-1 text-sm form-input focus:border-blue-400 focus:outline-none focus:shadow-outline-blue">
                 </label>
-                <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                    <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
-                        <button type="submit" type="button"
-                                class="inline-flex justify-center w-full rounded-md border border-transparent px-4 py-2 bg-green-600 text-base leading-6 font-medium text-white shadow-sm hover:bg-green-500 focus:outline-none focus:border-green-700 focus:shadow-outline-green transition ease-in-out duration-150 sm:text-sm sm:leading-5">
+                <div class="flex items-end md:col-span-2">
+                    <button type="submit"
+                            class="w-full inline-flex items-center justify-center px-4 py-2 rounded-lg bg-gray-800 text-white text-sm font-semibold hover:bg-gray-900 transition">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
                         Pesquisar
-                      </button>
-                    </span>
+                    </button>
                 </div>
-                {!! Form::close() !!}
             </div>
-        </div>
-
-        @include('components.mensagens')
-
-        <div class="container-list">
-            @forelse ($tomadores as $item)
-                <div class="
-                                flex flex-col
-                                items-center
-                                p-2
-                                bg-gray-50
-                                shadow-md
-                                m-1
-                                w-full
-                            "
-                >
-                    <div class="flex flex-row items-center justify-between w-full">
-                        <div
-                            class="
-                                        flex
-                                        items-center
-                                        flex-grow
-                                        font-bold
-                                        text-base
-                                        md:text-2xl
-                                    "
-                        >
-                            {{$item->razao_social}}
-{{--                            <span--}}
-{{--                                class="--}}
-{{--                                            rounded rounded-lg--}}
-{{--                                            bg-green-400--}}
-{{--                                            text-green-50 text-xs--}}
-{{--                                            px-2--}}
-{{--                                            ml-1--}}
-{{--                                            uppercase--}}
-{{--                                        "--}}
-{{--                            >Vendido</span>--}}
-{{--                            <span--}}
-{{--                                class="--}}
-{{--                                            rounded rounded-lg--}}
-{{--                                            bg-blue-400--}}
-{{--                                            text-blue-50 text-xs--}}
-{{--                                            px-2--}}
-{{--                                            ml-1--}}
-{{--                                            uppercase--}}
-{{--                                        "--}}
-{{--                            >Disponível</span>--}}
-{{--                            <span--}}
-{{--                                class="--}}
-{{--                                            rounded rounded-lg--}}
-{{--                                            bg-red-400--}}
-{{--                                            text-red-50 text-xs--}}
-{{--                                            px-2--}}
-{{--                                            ml-1--}}
-{{--                                            uppercase--}}
-{{--                                        "--}}
-{{--                            >Devolvido</span>--}}
-                        </div>
-                        <div class="flex text-right text-green-500 hover:text-yellow-500">
-                            <a class="btn-crud-show" href="{{ route('tomadores.edit', $item->id) }}">
-                                <svg
-                                    class="w-10 h-10"
-                                    fill="currentColor"
-                                    viewBox="0 0 20 20"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                >
-                                    <path
-                                    d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"
-                                    ></path>
-                                </svg>
-                            </a>
-                        </div>
-{{--                        <div class="flex text-right text-red-500 hover:text-red-600">--}}
-{{--                            <a class="btn-crud-show" href="#">--}}
-{{--                                <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">--}}
-{{--                                    <path fill-rule="evenodd"--}}
-{{--                                          d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"--}}
-{{--                                          clip-rule="evenodd"></path>--}}
-{{--                                </svg>--}}
-{{--                            </a>--}}
-{{--                        </div>--}}
-                    </div>
-                    <div class="flex flex-row items-start justify-between w-full">
-                        <div class="flex inline-block">
-                            <span
-                                class="
-                                            rounded rounded-lg
-                                            bg-yellow-400
-                                            text-yellow-50 text-xs
-                                            px-2
-                                            ml-1
-                                            uppercase
-                                            font-bold
-                                        "
-                            >{{$item->cpf_cnpj}}</span>
-                        </div>
-                    </div>
+            @if ($busca !== '' || request()->filled('tomador_id'))
+                <div class="flex justify-end mt-2">
+                    <a href="{{ route('tomadores.index') }}" class="text-sm text-gray-500 hover:text-gray-700 hover:underline">Limpar busca</a>
                 </div>
-            @empty
-                Não há informações para Exibir
-            @endforelse
-        </div>
+            @endif
+        </form>
     </div>
 
-    <div class="py-10 mx-auto w-full sm:px-6 lg:px-8">
-        {!! $tomadores->links('pagination') !!}
-    </div>
+    {{-- LISTAGEM --}}
+    <div class="bg-white rounded-lg shadow-xs overflow-hidden">
+        @if ($tomadores->count())
+            <div class="w-full overflow-x-auto">
+                <table class="w-full whitespace-no-wrap">
+                    <thead>
+                        <tr class="text-xs font-semibold tracking-wide text-left text-gray-500 uppercase border-b bg-gray-50">
+                            <th class="px-5 py-3">Tomador</th>
+                            <th class="px-5 py-3">CPF/CNPJ</th>
+                            <th class="px-5 py-3">Localidade</th>
+                            <th class="px-5 py-3">Contato</th>
+                            <th class="px-5 py-3 text-right">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y text-sm text-gray-700">
+                        @foreach ($tomadores as $item)
+                            @php
+                                $exterior = (string) $item->cidade_id === '99999';
+                                // "cidade" é também uma coluna (texto, exterior): usa a relação já carregada
+                                $municipio = $item->relationLoaded('cidade') ? $item->getRelation('cidade') : null;
+                            @endphp
+                            <tr>
+                                <td class="px-5 py-3">
+                                    <span class="font-semibold text-gray-800" title="{{ $item->razao_social }}">{{ Str::limit($item->razao_social, 40, '...') }}</span>
+                                    @if ($item->nome_fantasia && $item->nome_fantasia !== $item->razao_social)
+                                        <span class="block text-xs text-gray-500" title="{{ $item->nome_fantasia }}">{{ Str::limit($item->nome_fantasia, 40, '...') }}</span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3">
+                                    @if ($exterior)
+                                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold bg-purple-100 text-purple-700">Exterior</span>
+                                    @else
+                                        {{ $item->cpf_cnpj_fmt ?: '—' }}
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3">
+                                    @if ($exterior)
+                                        {{ $item->cidade ?: '—' }}
+                                        <span class="block text-xs text-gray-500">{{ trim(($item->provincia ? $item->provincia . ' · ' : '') . ($item->pais ?? '')) ?: '—' }}</span>
+                                    @else
+                                        {{ optional($municipio)->municipio ?? '—' }}
+                                        <span class="block text-xs text-gray-500">{{ optional(optional($municipio)->estado)->sigla ?? '' }}</span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3">
+                                    {{ $item->email ?: '—' }}
+                                    @if ($item->telefone1 || $item->telefone2)
+                                        <span class="block text-xs text-gray-500">{{ $item->telefone1 ?: $item->telefone2 }}</span>
+                                    @endif
+                                </td>
+                                <td class="px-5 py-3 text-right">
+                                    <a href="{{ route('tomadores.edit', $item->id) }}"
+                                       class="inline-flex items-center px-3 py-1 rounded-md border border-gray-300 text-xs font-semibold text-gray-700 hover:bg-gray-50">
+                                        <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+                                        Editar
+                                    </a>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
 
+            <div class="px-5">
+                {!! $tomadores->links('pagination') !!}
+            </div>
+        @else
+            <div class="flex flex-col items-center justify-center px-4 py-16 text-center">
+                <div class="p-4 mb-4 rounded-full bg-gray-100 text-gray-400">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </div>
+                @if ($busca !== '')
+                    <p class="text-base font-semibold text-gray-700">Nenhum tomador encontrado</p>
+                    <p class="mt-1 text-sm text-gray-500">Nenhum resultado para "{{ $busca }}".</p>
+                    <a href="{{ route('tomadores.index') }}" class="mt-4 text-sm font-semibold text-blue-700 hover:underline">Limpar busca</a>
+                @else
+                    <p class="text-base font-semibold text-gray-700">Nenhum tomador cadastrado</p>
+                    <p class="mt-1 text-sm text-gray-500">Cadastre os clientes para quem a empresa presta serviços.</p>
+                    <a href="{{ route('tomadores.adicionar') }}"
+                       class="mt-4 inline-flex items-center px-5 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">
+                        Cadastrar primeiro tomador
+                    </a>
+                @endif
+            </div>
+        @endif
+    </div>
+</div>
 </x-area-empresa-layout>

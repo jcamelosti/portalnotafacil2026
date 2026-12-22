@@ -58,6 +58,11 @@ class CstIbsCbs extends Model
         );
     }
 
+    public function empresaTributacoes(): HasMany
+    {
+        return $this->hasMany(EmpresaTributacao::class, 'cst_ibs_cbs_id');
+    }
+
     /**
      * Somente CSTs ativos.
      */

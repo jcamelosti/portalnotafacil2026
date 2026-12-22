@@ -1,57 +1,39 @@
-<x-area-empresa-layout title="Novo Serviço">
+<x-area-empresa-layout title="Editar Serviço">
 
-<div class="py-6 w-full px-4 space-y-4">
+<div class="w-full px-4 py-6 sm:px-6 lg:px-8 space-y-5">
 
-    {{-- HEADER --}}
-    <div class="bg-white shadow rounded-lg p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-
-        <div>
-            <h1 class="text-lg font-semibold">
-                Notas Fiscais de Serviço (MEI)
-            </h1>
-
-            <p class="text-sm text-gray-500">
-                Adicionar Serviço
-            </p>
+    {{-- CABEÇALHO --}}
+    <div>
+        <a href="{{ route('servicos-mei.show', $servico->id) }}" class="inline-flex items-center text-sm text-gray-500 hover:text-gray-700">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            Voltar para o serviço
+        </a>
+        <div class="flex items-center mt-2">
+            <h1 class="text-2xl font-bold text-gray-800">Editar serviço #{{ str_pad($servico->id, 5, '0', STR_PAD_LEFT) }}</h1>
+            @if (!empty($servico->chave_nfse))
+                <span class="ml-3 inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                    <span class="w-2 h-2 mr-1 rounded-full bg-green-500"></span>NFS-e emitida
+                </span>
+            @endif
         </div>
-
-        <!--a href="{{ route('servicos-mei.index') }}"
-           class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium text-center">
-           Listar Serviços
-        </a-->
-
+        <p class="mt-1 text-sm text-gray-500">Campos com <span class="text-red-600">*</span> são obrigatórios.</p>
     </div>
+
+    @if (!empty($servico->chave_nfse))
+        <div class="flex items-start px-4 py-3 rounded-lg bg-yellow-50 border border-yellow-200 text-sm text-yellow-800">
+            <svg class="flex-shrink-0 w-5 h-5 mr-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <span>A NFS-e deste serviço já foi emitida. Alterar os dados aqui <strong>não altera a nota emitida</strong>; para uma nova nota, use <strong>Duplicar</strong> na visualização.</span>
+        </div>
+    @endif
 
     @include('components.mensagens')
 
-    {{-- FORM --}}
-    {!! Form::model($servico, ['route'=>['servicos-mei.atualizar', $servico->id], 'name'=> 'Form1', 'class' => 'space-y-6 w-full']) !!}    
-        @method('PUT')
+    {!! Form::model($servico, ['route' => ['servicos-mei.atualizar', $servico->id], 'method' => 'PUT', 'name' => 'Form1', 'class' => 'w-full']) !!}
         @include('emissor-mei._form')
-
-        {{-- BOTÃO --}}
-        <div class="flex justify-end">
-
-            <button
-            type="submit"
-            class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg text-sm font-semibold">
-                Salvar Serviço
-            </button>
-        </div>
     {!! Form::close() !!}
 </div>
 
 @section('jquery')
-<link href="https://cdn.jsdelivr.net/npm/tom-select/dist/css/tom-select.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
-
-<script>
-    const csrfToken = document
-    .querySelector('meta[name="csrf-token"]')
-    .getAttribute('content');
-</script>
-
-<script src="{{ asset('js/fn_geral.js') }}"></script>
-<script src="{{ asset('js/calculos_geral.js?'.time()) }}"></script>
+    @include('emissor-mei._form-scripts')
 @endsection
 </x-area-empresa-layout>
