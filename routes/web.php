@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\CertificadoLoginController;
 use App\Http\Controllers\Emissor\CertificadoController;
 use App\Http\Controllers\Emissor\DadosFaturamentoController;
 use App\Http\Controllers\Emissor\DanfseController;
@@ -75,6 +76,27 @@ Route::post('/webhook/infinitepay/capture', [InfinitePayWebHookController::class
 })->name('foto');*/
 
 
+//LOGIN COM CERTIFICADO DIGITAL (e-CNPJ)
+Route::prefix('login/certificado')->name('login.certificado.')->middleware('throttle:30,1,login-certificado')->group(function () {
+    // Atendida pelo host mTLS. Sem sessão, para não substituir o cookie do site principal.
+    Route::get('validar', [CertificadoLoginController::class, 'validar'])->withoutMiddleware('web')->name('validar');
+
+    Route::middleware('guest')->group(function () {
+        Route::get('/', [CertificadoLoginController::class, 'iniciar'])->name('iniciar');
+        Route::get('retorno', [CertificadoLoginController::class, 'retorno'])->name('retorno');
+        Route::get('identificar', [CertificadoLoginController::class, 'identificar'])->name('identificar');
+        Route::post('identificar', [CertificadoLoginController::class, 'criarUsuario'])->name('criar-usuario');
+        Route::get('contestar', [CertificadoLoginController::class, 'contestar'])->name('contestar');
+        Route::post('contestar', [CertificadoLoginController::class, 'registrarContestacao'])->middleware('throttle:5,60,contestacao-certificado')->name('contestar.store');
+    });
+
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('vincular', [CertificadoLoginController::class, 'confirmarVinculo'])->name('vincular');
+        Route::post('vincular', [CertificadoLoginController::class, 'vincular'])->name('vincular.store');
+        Route::get('concluir', [CertificadoLoginController::class, 'concluir'])->name('concluir');
+    });
+});
+
 //TESTES SPEDY
 Route::get('/testes/spedy', [TestSpedyController::class, 'index'])->name('spedy.testes');
 Route::get('/testes/focunfe', [TesteNfeNacionalController::class, 'cadastraEmpresaFocuNfe'])->name('focunfse.testes');
@@ -84,6 +106,7 @@ Route::group(['middleware' => ['auth:sanctum', 'verified', 'onboarding.cliente',
         //Meu Cadastro (WhatsApp do usuário)
         Route::get('meu-cadastro', [MeuCadastroController::class, 'edit'])->name('meu-cadastro.edit');
         Route::put('meu-cadastro', [MeuCadastroController::class, 'update'])->name('meu-cadastro.update');
+        Route::delete('meu-cadastro/certificados/{acesso}', [MeuCadastroController::class, 'removerCertificado'])->name('meu-cadastro.certificados.destroy');
 
         Route::get('/pagamento-realizado', [DashboardController::class, 'pagamentoRealizado'])->name('pagamentoRealizado');
         /*Route::get('/trazernotas/{empresaId}', [\App\Http\Controllers\Emissor\NotaController::class, 'getNotasEmpresa'])->name('sincnotasempresa');

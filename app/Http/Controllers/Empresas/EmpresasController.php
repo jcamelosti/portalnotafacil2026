@@ -9,12 +9,11 @@ use App\Models\Empresa;
 use App\Models\EmpresaAtividade;
 use App\Models\EmpresaCompartilhada;
 use App\Models\License;
-use App\Models\LicenseLog;
 use App\Models\Municipio;
 use App\Models\Nbs;
 use App\Models\Uf;
+use App\Services\Empresas\CadastroEmpresaService;
 use App\Services\FocuNfe\GestaoService;
-use App\Services\OpenCnpj\OpenCnpjService;
 use App\Traits\IssnetTrait;
 use App\Utilitarios\Utilitarios;
 use Carbon\Carbon;
@@ -48,8 +47,7 @@ class EmpresasController extends Controller
         EmpresaAtividade $atividadeModel,
         License $licenseModel, Certificado $certificadoModel, EmpresaCompartilhada $empresaCompartilhadaModel, Nbs $nbsModel,
         private CertificateManager $certManager, 
-        private GestaoService $focuNfeService,
-        private OpenCnpjService $openCnpjService
+        private GestaoService $focuNfeService
     )
     {
         $this->empresaModel = $empresaModel;
@@ -237,99 +235,17 @@ class EmpresasController extends Controller
         $dados = $request->all();
         $dados['user_id'] = Auth::user()->id;
 
-        $empresaExiste = $this->empresaModel->where('cpf_cnpj', preg_replace('/[^[:alnum:]_]/', '', $dados['cpf_cnpj']))->first();
+        $empresa = app(CadastroEmpresaService::class)->criarSeInexistente(Auth::user(), $dados);
 
-        if(!is_null($empresaExiste)){
+        if(!$empresa->wasRecentlyCreated){
             session()->flash('info', 'Não foi possível adicionar a Empresa. A empresa já encontra-se cadastrada no sistema.');
             return redirect()->back();
         }
 
-        //salvamento de dados cadastrais para empresas diversas para evitar erros
-        $opcaoSimplesNacional = (int) $dados['op_simp_nac'];
-        $dados['dados_cadastrais'] = json_encode([
-            'opcaoMei' => $opcaoSimplesNacional === 2 ? 1 : 2,
-            'optanteSimplesNacional' => in_array($opcaoSimplesNacional, [2, 3], true) ? 1 : 2,
-            'simplesNacional' => [],
-            'permiteOutrasDeducoes' => 2,
-            'permiteDescontoCondicionado' => 2,
-            'permiteDescontoIncondicionado' => 2,
-            'permiteExigibilidadeSuspensaDecisaoJudicial' => 2,
-            'permiteExigibilidadeSuspensaProcAdm' => 2,
-            'permiteTributarFora' => 2,
-            'tributacoesPermitidas' => [
-                'tribISSQN' => ['1'],
-            ],
-        ]);
+        $licencaTeste = Auth::user()->emPeriodoTeste();
 
-        /*if($dados['is_optante_simples_nac'] == 1){
-            $dados['op_simp_nac'] = 3;
-            $dados['regime_tributario'] = 'simples';
-            $dados['regime'] = 'simplesNacional';
-            
-            if($dados['is_mei'] != "0"){
-                $dados['op_simp_nac'] = 2;
-                $dados['regime_tributario'] = 'mei';
-                $dados['regime'] = 'simplesNacionalMEI';
-            }
-            $dados['regime'] = '-';
-        }else{
-            $dados['op_simp_nac'] = 1;
-            $dados['regime'] = 'regimeNormal';
-            $dados['regime_tributario'] = 'normal';
-        }*/
-
-        $empresa = $this
-            ->empresaModel
-            ->create($dados);
-
-        
-
-        //$this->saveOrUpdateSpedy($empresa);
-        //$this->saveOrUpdateFocuNfe($empresa);
-
-        if ($empresa->id != null) {
-            // Usuário no período de teste: licença liberada por 48h a partir do cadastro da empresa.
-            // `validate` é DATE: vale até o fim do dia em que completam as 48h.
-            $licencaTeste = auth()->user()->emPeriodoTeste();
-
-            $licenca = License::create([
-                'empresa_id' => $empresa->id,
-                'validate' => $licencaTeste
-                    ? Carbon::now()->addHours(\App\Models\User::PERIODO_TESTE_HORAS)->format('Y-m-d')
-                    : Carbon::now()->subDay(1)->format('Y-m-d')
-            ]);
-
-            if ($licencaTeste) {
-                LicenseLog::create([
-                    'license_id' => $licenca->id,
-                    'empresa_id' => $empresa->id,
-                    'user_id' => null, // liberação automática do sistema
-                    'validate_anterior' => null,
-                    'validate_nova' => $licenca->validate,
-                    'plano_anterior_id' => $empresa->plano_id,
-                    'plano_novo_id' => $empresa->plano_id,
-                    'observacao' => 'Licença de teste de ' . \App\Models\User::PERIODO_TESTE_HORAS . 'h liberada automaticamente no cadastro da empresa.',
-                ]);
-            }
-
-            try {
-                $this->openCnpjService->sincronizarCnaes($empresa);
-            } catch (Exception $e) {
-                Log::warning('OpenCNPJ: não foi possível sincronizar CNAEs da empresa ' . $empresa->id . ': ' . $e->getMessage());
-            }
-
-            // Busca os itens da LC 116 dos CNAEs da empresa e adiciona nas atividades
-            SincronizarAtividadesCnaeJob::dispatch($empresa->id);
-
-
-            Utilitarios::sendMessage('Nova empresa cadastrada: ' . $empresa->razao_social . ' - CNPJ: ' . $empresa->cpf_cnpj . ' - Usuário: ' . auth()->user()->id . '  ' .auth()->user()->name . ' - WhatsApp: ' . (auth()->user()->whatsapp ?: 'não informado'));
-
-            session()->flash('message', 'Empresa cadastrada com sucesso. Agora fale com o suporte para configurarmos a emissão de notas fiscais.'
-                . ($licencaTeste ? ' Licença de teste liberada até ' . Carbon::parse($licenca->validate)->format('d/m/Y') . '.' : ''));
-        } else {
-            session()->flash('message', 'Não foi possível adicionar a Empresa. Tente novamente');
-            return redirect()->back();
-        }
+        session()->flash('message', 'Empresa cadastrada com sucesso. Agora fale com o suporte para configurarmos a emissão de notas fiscais.'
+            . ($licencaTeste ? ' Licença de teste liberada até ' . Carbon::parse($empresa->licenca->validate)->format('d/m/Y') . '.' : ''));
 
         return redirect()->route('empresas.edit', $empresa->id);
     }
@@ -430,9 +346,10 @@ class EmpresasController extends Controller
     public function update(Request $request, $id)
     {
         // Somente os campos do formulário da área do cliente. Campos como user_id, plano_id,
-        // tokens FocusNFe e dados_cadastrais não podem ser alterados pelo cliente.
+        // tokens FocusNFe e dados_cadastrais não podem ser alterados pelo cliente. O cpf_cnpj também não:
+        // ele identifica a empresa no login com certificado; a correção é feita pelo suporte (admin).
         $dados = $request->only([
-            'razao_social', 'nome_fantasia', 'cpf_cnpj', 'inscricao_municipal',
+            'razao_social', 'nome_fantasia', 'inscricao_municipal',
             'email', 'telefone1', 'telefone2',
             'cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade_id',
             'disparar_email_tomador', 'empresa_atividade_id',
@@ -464,7 +381,15 @@ class EmpresasController extends Controller
             $dados['regime_tributario'] = 'normal';
         }*/
 
-        $empresa->update($dados);
+        $empresa->fill($dados);
+
+        // Primeira gravação após o login com certificado: só agora se conhece a opção pelo Simples.
+        if ($empresa->cadastro_pendente) {
+            $empresa->dados_cadastrais = CadastroEmpresaService::dadosCadastraisPadrao((int) $empresa->op_simp_nac);
+            $empresa->cadastro_pendente = false;
+        }
+
+        $empresa->save();
 
         // Busca os itens da LC 116 dos CNAEs da empresa e adiciona nas atividades
         SincronizarAtividadesCnaeJob::dispatch($empresa->id);

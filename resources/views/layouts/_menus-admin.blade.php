@@ -39,6 +39,10 @@
              'icon' => '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/>'],
             ['route' => 'admin.certificados.index', 'active' => 'admin.certificados.index', 'label' => 'Certificados Digitais',
              'icon' => '<path d="M7 3h7l5 5v6"/><path d="M14 3v5h5"/><path d="M7 3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5"/><circle cx="17" cy="17" r="4"/><path d="M17 15.5V17l1 1"/>'],
+            ['route' => 'admin.acessos-certificado.index', 'active' => 'admin.acessos-certificado.*', 'label' => 'Acessos por Certificado',
+             'title' => 'Logins, vínculos e contestações do login com certificado',
+             'visible' => filled(config('services.certificado_login.url')),
+             'icon' => '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/>'],
         ],
         'Sistema' => [
             ['route' => 'admin.migracoes.index', 'active' => 'admin.migracoes.index', 'label' => 'Migrações do Banco',

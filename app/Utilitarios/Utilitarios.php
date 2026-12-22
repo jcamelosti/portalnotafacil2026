@@ -214,6 +214,8 @@ class Utilitarios
             $curl = curl_init("https://www.receitaws.com.br/v1/cnpj/" . str_replace(['.', '-', '/'], '', $cnpj));
             curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
             curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 5);
+            curl_setopt($curl, CURLOPT_TIMEOUT, 10);
             $resposta = curl_exec($curl);
             $result = json_decode($resposta);
 

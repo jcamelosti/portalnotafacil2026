@@ -48,6 +48,14 @@
             <x-input id="email" type="email" class="block w-full mt-1" wire:model.defer="state.email" />
             <x-input-error for="email" class="mt-2" />
         </div>
+
+        <!-- Senha atual: exigida somente para trocar o e-mail -->
+        <div class="col-span-6 sm:col-span-4">
+            <x-label for="profile_current_password" value="Senha atual (somente para alterar o e-mail)" />
+            <x-input id="profile_current_password" type="password" class="block w-full mt-1" wire:model.defer="state.current_password" autocomplete="current-password" />
+            <p class="mt-1 text-xs text-gray-500">O novo e-mail precisará ser confirmado pelo link que enviaremos. Se você entra com certificado e não tem senha, crie uma em "Esqueceu sua senha?".</p>
+            <x-input-error for="current_password" class="mt-2" />
+        </div>
     </x-slot>
 
     <x-slot name="actions">

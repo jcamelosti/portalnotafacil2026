@@ -39,6 +39,10 @@
             <div class="px-5 py-4 grid md:grid-cols-2 gap-4">
                 <label class="block text-sm">
                     <span class="font-medium text-gray-700">CPF/CNPJ <span class="text-red-600">*</span></span>
+                    @if ($empresa->exists)
+                        <input type="text" id="txtCpfCnpj" value="{{ $empresa->cpf_cnpj_fmt }}" readonly class="{{ $inp }} bg-gray-100">
+                        <span class="mt-1 block text-xs text-gray-500">Para corrigir o documento, fale com o suporte.</span>
+                    @else
                     {!! Form::text('cpf_cnpj', $empresa->cpf_cnpj_fmt, [
                         'onkeypress' => 'Formata_Cpf_Cnpj(this.name,event);',
                         'onkeyup' => 'Formata_Cpf_Cnpj(this.name,event);',
@@ -46,6 +50,7 @@
                         'onpaste' => 'return true;',
                         'required', 'class' => $inp, 'placeholder' => 'CNPJ ou CPF da empresa', 'id' => 'txtCpfCnpj',
                     ]) !!}
+                    @endif
                     @error('cpf_cnpj')<span class="mt-1 block text-xs text-red-600">{{ $message }}</span>@enderror
                 </label>
 
