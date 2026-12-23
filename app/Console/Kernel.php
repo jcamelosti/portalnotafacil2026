@@ -37,6 +37,11 @@ class Kernel extends ConsoleKernel
             ->dailyAt('03:00')
             ->withoutOverlapping();
 
+        // Remover os arquivos _certKEY.pem e _pubKEY.pem da pasta de certificados
+        // (são regerados a partir do .pfx sempre que um fluxo precisa deles)
+        $schedule->job(new \App\Jobs\LimparArquivosPemCertificadoJob())
+            ->everyFifteenMinutes();
+
         // Excluir usuários sem empresa após 48h de teste (de hora em hora)
         $schedule->command('usuarios:excluir-sem-empresa --horas=' . \App\Models\User::PERIODO_TESTE_HORAS)
             ->hourly()
