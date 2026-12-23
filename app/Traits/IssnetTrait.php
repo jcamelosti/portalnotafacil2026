@@ -133,7 +133,7 @@ trait IssnetTrait
         }else{
             $certificado = getenv("CAMINHO_CERTIFICADO_PROD").$empresaSessao->cpf_cnpj."_certKEY.pem";
         }
-        $passwordCert = base64_decode($certificadoCliente->senha);
+        $passwordCert = $certificadoCliente->senhaDecifrada();
               
         $options = [
             'location' => $endPoint,
@@ -226,7 +226,7 @@ trait IssnetTrait
         }else{
             $certificado = getenv("CAMINHO_CERTIFICADO_PROD").$empresa->cpf_cnpj."_certKEY.pem";
         }
-        $passwordCert = base64_decode($certificadoCliente->senha);
+        $passwordCert = $certificadoCliente->senhaDecifrada();
         
         $options = [
             'location' => $endPoint,
@@ -467,7 +467,7 @@ trait IssnetTrait
 
         $oCert->loadPfxFile(
            $certificadoPath,
-           base64_decode($certificadoCliente->senha)
+           $certificadoCliente->senhaDecifrada()
         );
 
         if($tag == ''){
@@ -509,7 +509,7 @@ trait IssnetTrait
 
         $oCert->loadPfxFile(
            $certificadoPath,
-           base64_decode($certificadoCliente->senha)
+           $certificadoCliente->senhaDecifrada()
         );
 
         if($tag == ''){
@@ -552,7 +552,7 @@ trait IssnetTrait
 
         $oCert->loadPfxFile(
            $certificadoPath,
-           base64_decode($certificadoCliente->senha)
+           $certificadoCliente->senhaDecifrada()
         );
 
         if($tag == ''){
@@ -912,7 +912,7 @@ trait IssnetTrait
 
         $oCert->loadPfxFile(
            $certificadoPath,
-           base64_decode($certificadoCliente->senha)
+           $certificadoCliente->senhaDecifrada()
         );
 
         if($tag == ''){
@@ -950,7 +950,7 @@ trait IssnetTrait
 
         $oCert->loadPfxFile(
            $certificadoPath,
-           base64_decode($certificadoCliente->senha)
+           $certificadoCliente->senhaDecifrada()
         );
 
         if($tag == ''){

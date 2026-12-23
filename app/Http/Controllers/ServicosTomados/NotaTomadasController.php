@@ -270,7 +270,7 @@ class NotaTomadasController extends Controller
             $configJson = json_encode($config);
 
             $content = file_get_contents($certificado);
-            $password = base64_decode($certificadoCliente->senha);
+            $password = $certificadoCliente->senhaDecifrada();
            
             $cert = \NFePHP\Common\Certificate::readPfx($content, $password);
             $tools = new \Hadder\NfseNacional\Tools($configJson, $cert);

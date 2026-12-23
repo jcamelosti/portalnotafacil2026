@@ -28,4 +28,15 @@ class Certificado extends Model
     {
        return (new \DateTime($this->data_validade)) >= new \DateTime();
     }
+
+    /**
+     * Senha do certificado A1 em texto puro, para abrir o .pfx.
+     *
+     * Ponto único de leitura da senha: hoje ela é gravada em base64; quando passar
+     * a ser criptografada, só este método muda. Não ler a coluna `senha` direto.
+     */
+    public function senhaDecifrada(): string
+    {
+        return base64_decode($this->senha);
+    }
 }

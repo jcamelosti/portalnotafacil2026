@@ -80,7 +80,7 @@ class XmlSigner
 
         $oCert->loadPfxFile(
            $certificadoPath,
-           base64_decode($certificadoCliente->senha)
+           $certificadoCliente->senhaDecifrada()
         );
 
         if($tag == ''){

@@ -14,7 +14,7 @@ class CertificateManager
 
         $cert = CertificadoModel::where('empresa_id', $empresaId)->firstOrFail();
         
-        $password = base64_decode($cert->senha);
+        $password = $cert->senhaDecifrada();
 
         //$path = getenv("CAMINHO_CERTIFICADO_LOCAL") . $cert->arquivo;
         if(getenv("AMBIENTE_PRODUCAO") == 0){
