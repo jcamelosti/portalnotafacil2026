@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use Hadder\NfseNacional\Common\RestBase;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -10,19 +11,22 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Remove da pasta de certificados os arquivos <CNPJ>_certKEY.pem e <CNPJ>_pubKEY.pem.
+ * Remove da pasta de certificados os arquivos <CNPJ>_certKEY.pem, _pubKEY.pem e _priKEY.pem.
  *
- * Esses arquivos são regravados por NFePHP\Common\Certificado::loadPfx() sempre que
- * um fluxo vai assinar ou transmitir (IssnetTrait, CertificateManager), então podem
- * ser apagados entre um uso e outro. Os .pfx e demais arquivos não são tocados.
- * Também remove chaves que tenham parado em public/ (ver removerChavesExpostasEmPublic).
+ * O _priKEY.pem não é mais gerado nem lido (só restam cópias antigas). Os outros são
+ * regravados por NFePHP\Common\Certificado::loadPfx() sempre que um fluxo vai assinar
+ * ou transmitir (IssnetTrait, CertificateManager), então podem ser apagados entre um uso
+ * e outro. Os .pfx e demais arquivos não são tocados.
+ * Também remove os .pem temporários do Ambiente Nacional deixados por processos
+ * interrompidos (ver RestBase) e chaves que tenham parado em public/ (ver
+ * removerChavesExpostasEmPublic).
  */
 class LimparArquivosPemCertificadoJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     /** Sufixos removidos (comparação exata, sensível a maiúsculas). */
-    public const SUFIXOS = ['_certKEY.pem', '_pubKEY.pem'];
+    public const SUFIXOS = ['_certKEY.pem', '_pubKEY.pem', '_priKEY.pem'];
 
     public int $tries = 1;
 
@@ -32,9 +36,11 @@ class LimparArquivosPemCertificadoJob implements ShouldQueue
      * @param int $idadeMinimaMinutos Só remove arquivos sem alteração há pelo menos
      *                                esse tempo, para não apagar um .pem que acabou de
      *                                ser gerado e ainda vai ser lido pelo SoapClient.
+     * @param string|null $pastaTemporaria Base dos .pem temporários; null usa a do RestBase.
      */
     public function __construct(
-        public int $idadeMinimaMinutos = 5
+        public int $idadeMinimaMinutos = 5,
+        public ?string $pastaTemporaria = null
     ) {}
 
     public function handle(): void
@@ -45,6 +51,8 @@ class LimparArquivosPemCertificadoJob implements ShouldQueue
         if (is_dir($pasta)) {
             $this->limparPasta($pasta);
         }
+
+        $this->limparTemporariosAmbienteNacional();
 
         $this->removerChavesExpostasEmPublic();
     }
@@ -88,6 +96,41 @@ class LimparArquivosPemCertificadoJob implements ShouldQueue
 
         if ($removidos > 0 || $falhas > 0) {
             Log::info('Limpeza de arquivos .pem de certificados concluída.', [
+                'removidos' => $removidos,
+                'falhas' => $falhas,
+            ]);
+        }
+    }
+
+    /**
+     * O RestBase apaga os próprios .pem ao fim do uso; aqui saem os que sobraram de
+     * processos mortos no meio (timeout, erro fatal). Se um arquivo ainda em uso por uma
+     * instância longa for removido, o RestBase o regrava na requisição seguinte.
+     */
+    protected function limparTemporariosAmbienteNacional(): void
+    {
+        $base = rtrim($this->pastaTemporaria ?? RestBase::pastaTemporariaBase(), '/\\') . '/';
+        $limite = time() - ($this->idadeMinimaMinutos * 60);
+
+        $removidos = 0;
+        $falhas = 0;
+
+        foreach (glob($base . '*/' . RestBase::PASTA_CERTS . '*.pem') ?: [] as $caminho) {
+            $alteradoEm = is_link($caminho) ? false : @filemtime($caminho);
+
+            if ($alteradoEm === false || $alteradoEm > $limite) {
+                continue;
+            }
+
+            if (@unlink($caminho)) {
+                $removidos++;
+            } elseif (is_file($caminho)) {
+                $falhas++;
+            }
+        }
+
+        if ($removidos > 0 || $falhas > 0) {
+            Log::log($falhas > 0 ? 'error' : 'info', 'Limpeza de arquivos .pem temporários do Ambiente Nacional concluída.', [
                 'removidos' => $removidos,
                 'falhas' => $falhas,
             ]);

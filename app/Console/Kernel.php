@@ -37,9 +37,12 @@ class Kernel extends ConsoleKernel
             ->dailyAt('03:00')
             ->withoutOverlapping();
 
-        // Remover os arquivos _certKEY.pem e _pubKEY.pem da pasta de certificados
-        // (são regerados a partir do .pfx sempre que um fluxo precisa deles)
-        $schedule->job(new \App\Jobs\LimparArquivosPemCertificadoJob())
+        // Remover os arquivos .pem de certificados (regerados a partir do .pfx sempre que
+        // um fluxo precisa deles). Executa no próprio agendador, sem depender do queue:work.
+        $schedule->call(function () {
+            \App\Jobs\LimparArquivosPemCertificadoJob::dispatchSync();
+        })
+            ->name('certificados:limpar-pem')
             ->everyFifteenMinutes();
 
         // Excluir usuários sem empresa após 48h de teste (de hora em hora)

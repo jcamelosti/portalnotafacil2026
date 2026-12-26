@@ -472,7 +472,8 @@ class CertificadoConteudoPfxTest extends TestCase
         file_put_contents($publica . 'index.php', '<?php');
         file_put_contents($publica . 'manual_KEY.pem', 'nao segue o padrao');
 
-        (new \App\Jobs\LimparArquivosPemCertificadoJob())->handle();
+        // Pasta temporária própria: nunca limpa a pasta real do sistema
+        (new \App\Jobs\LimparArquivosPemCertificadoJob(5, $this->pasta . 'nfse'))->handle();
 
         $this->assertFileDoesNotExist($publica . '51424140000128_certKEY.pem');
         $this->assertFileDoesNotExist($publica . '51424140000128_pubKEY.pem');

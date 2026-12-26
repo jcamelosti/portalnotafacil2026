@@ -10,6 +10,9 @@ use NFePHP\Common\Strings;
 
 class RestBase
 {
+    /** Subpasta de <temp>/nfse-<uid>/<cnpj>/ onde os .pem são gravados */
+    public const PASTA_CERTS = 'certs/';
+
     protected $certificate;
     protected $disableCertValidation = false;
     protected $tempdir;
@@ -79,12 +82,7 @@ class RestBase
             );
         }
         if (empty($folderRealPath)) {
-            $path = '/nfse-'
-                . $this->uid()
-                . '/'
-                . $mapto
-                . '/';
-            $folderRealPath = sys_get_temp_dir() . $path;
+            $folderRealPath = self::pastaTemporariaBase() . $mapto . '/';
         }
         if (substr($folderRealPath, -1) !== '/') {
             $folderRealPath .= '/';
@@ -100,7 +98,7 @@ class RestBase
     public function saveTemporarilyKeyFiles()
     {
         //certs already exists
-        if (!empty($this->certsdir)) {
+        if (!empty($this->certsdir) && $this->arquivosTemporariosExistem()) {
             return;
         }
         if (!is_object($this->certificate)) {
@@ -113,7 +111,7 @@ class RestBase
         }
         //clear dir cert
         $this->removeTemporarilyFiles();
-        $this->certsdir = 'certs/';
+        $this->certsdir = self::PASTA_CERTS;
         $this->prifile = $this->randomName();
         $this->pubfile = $this->randomName();
         $this->certfile = $this->randomName();
@@ -150,10 +148,19 @@ class RestBase
     }
 
     /**
+     * Pasta temporária deste usuário do sistema, com uma subpasta por CNPJ/CPF.
+     * Também usada pelo LimparArquivosPemCertificadoJob.
+     */
+    public static function pastaTemporariaBase(): string
+    {
+        return sys_get_temp_dir() . '/nfse-' . self::uid() . '/';
+    }
+
+    /**
      * Return uid from user
      * @return string
      */
-    protected function uid()
+    protected static function uid()
     {
         return function_exists('posix_getuid') ? posix_getuid() : getmyuid();
     }
@@ -169,40 +176,54 @@ class RestBase
     }
 
     /**
-     * Delete all files in folder
+     * Remove os .pem desta instância e os abandonados por processos interrompidos
+     * (sem alteração há mais de $waitingTime minutos) na pasta do mesmo CNPJ/CPF.
      * @return void
      */
     public function removeTemporarilyFiles()
     {
-        try {
-            if (empty($this->filesystem) || empty($this->certsdir)) {
-                return;
-            }
-            //remove os certificados
-            $this->filesystem->delete($this->certfile);
-            $this->filesystem->delete($this->prifile);
-            $this->filesystem->delete($this->pubfile);
-            //remove todos os arquivos antigos
-            $contents = $this->filesystem->listContents($this->certsdir, true);
-            $dt = new \DateTime();
-            $tint = new \DateInterval("PT" . $this->waitingTime . "M");
-            $tint->invert = 1;
-            $tsLimit = $dt->add($tint)->getTimestamp();
-            foreach ($contents as $item) {
-                if ($item['type'] == 'file') {
-                    if ($this->filesystem->has($item['path'])) {
-                        $timestamp = $this->filesystem->getTimestamp($item['path']);
-                        if ($timestamp < $tsLimit) {
-                            $this->filesystem->delete($item['path']);
-                        }
-                    }
-                }
-            }
-        } catch (\Throwable $e) {
-            //impedir de ocorrer exception em ambientes muito comporrentes
-            //porem nesses casos devem ser feitas limpezas periodicas caso
-            //não seja usado o diretorio /tmp pois não será auto limpante
+        if (empty($this->tempdir)) {
+            return;
         }
+
+        foreach ([$this->certfile, $this->prifile, $this->pubfile] as $arquivo) {
+            if (!empty($arquivo)) {
+                @unlink($this->tempdir . $arquivo);
+            }
+        }
+        // Sem certsdir, a próxima requisição grava arquivos novos
+        $this->certsdir = '';
+        $this->certfile = $this->prifile = $this->pubfile = null;
+
+        $limite = time() - ($this->waitingTime * 60);
+        foreach (glob($this->tempdir . self::PASTA_CERTS . '*.pem') ?: [] as $caminho) {
+            // Outro processo pode remover o arquivo entre a listagem e a leitura
+            $alteradoEm = @filemtime($caminho);
+            if ($alteradoEm !== false && $alteradoEm < $limite) {
+                @unlink($caminho);
+            }
+        }
+    }
+
+    /**
+     * Os .pem contêm a chave privada sem senha: não podem ficar no disco após o uso.
+     * Se o processo for morto antes daqui, o LimparArquivosPemCertificadoJob remove.
+     */
+    public function __destruct()
+    {
+        $this->removeTemporarilyFiles();
+    }
+
+    /** Os três .pem desta instância continuam no disco? */
+    private function arquivosTemporariosExistem(): bool
+    {
+        foreach ([$this->certfile, $this->prifile, $this->pubfile] as $arquivo) {
+            if (empty($arquivo) || !is_file($this->tempdir . $arquivo)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
