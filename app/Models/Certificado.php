@@ -206,21 +206,86 @@ class Certificado extends Model
         return $valor !== null && $valor !== '';
     }
 
+    /** Evita repetir o mesmo alerta a cada uso dentro do mesmo processo. */
+    protected static array $alertasPasta = [];
+
     /**
-     * Pasta dos certificados em disco, como os fluxos de emissão sempre usaram.
+     * Pasta dos certificados em disco (.pfx legado e os .pem gerados pelo loadPfx).
+     *
+     * Lê CAMINHO_CERTIFICADO_LOCAL/PROD como os fluxos sempre fizeram, mas passa por
+     * pastaSegura(): nunca devolve vazio, caminho relativo ou pasta dentro de public/.
      */
     public static function pastaCertificados(): string
     {
-        return (string) (getenv('AMBIENTE_PRODUCAO') == 0
+        return static::pastaSegura((string) (getenv('AMBIENTE_PRODUCAO') == 0
             ? getenv('CAMINHO_CERTIFICADO_LOCAL')
-            : getenv('CAMINHO_CERTIFICADO_PROD'));
+            : getenv('CAMINHO_CERTIFICADO_PROD')));
+    }
+
+    /**
+     * Pasta onde é seguro gravar chave privada.
+     *
+     * Caminho vazio ou relativo era resolvido a partir do diretório atual, que nas
+     * requisições web é public/: o <cnpj>_certKEY.pem (chave privada sem senha) ficava
+     * baixável pela URL e chegou a entrar no git. Nesses casos, e para qualquer pasta
+     * dentro de public/, usa storage/certificados e registra alerta.
+     */
+    public static function pastaSegura(?string $pasta): string
+    {
+        $pasta = trim((string) $pasta);
+        $padrao = storage_path('certificados') . DIRECTORY_SEPARATOR;
+
+        if ($pasta === '' || !static::caminhoAbsoluto($pasta)) {
+            static::alertarPasta('warning', 'Pasta de certificados vazia ou relativa; usando storage/certificados.', $pasta);
+            $pasta = $padrao;
+        } elseif (static::dentroDePublic($pasta)) {
+            static::alertarPasta('critical', 'Pasta de certificados dentro de public/ recusada; usando storage/certificados.', $pasta);
+            $pasta = $padrao;
+        }
+
+        if (!in_array(substr($pasta, -1), ['/', '\\'], true)) {
+            $pasta .= DIRECTORY_SEPARATOR;
+        }
+
+        if (!is_dir($pasta)) {
+            @mkdir($pasta, 0700, true);
+        }
+
+        return $pasta;
+    }
+
+    protected static function caminhoAbsoluto(string $caminho): bool
+    {
+        return (bool) preg_match('#^([a-zA-Z]:)?[\\\\/]#', $caminho);
+    }
+
+    protected static function dentroDePublic(string $pasta): bool
+    {
+        $normalizar = function (string $caminho): string {
+            $real = realpath($caminho);
+            $caminho = str_replace('\\', '/', $real !== false ? $real : $caminho);
+
+            return strtolower(rtrim($caminho, '/')) . '/';
+        };
+
+        return strncmp($normalizar($pasta), $normalizar(public_path()), strlen($normalizar(public_path()))) === 0;
+    }
+
+    protected static function alertarPasta(string $nivel, string $mensagem, string $pasta): void
+    {
+        $chave = $nivel . '|' . $pasta;
+
+        if (!isset(static::$alertasPasta[$chave])) {
+            static::$alertasPasta[$chave] = true;
+            Log::{$nivel}($mensagem, ['pasta_configurada' => $pasta]);
+        }
     }
 
     public function caminhoArquivoDisco(): ?string
     {
         $pasta = static::pastaCertificados();
 
-        if ($pasta === '' || empty($this->arquivo)) {
+        if (empty($this->arquivo)) {
             return null;
         }
 

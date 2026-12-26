@@ -90,12 +90,7 @@ class ConsultarDFeEmpresaJob implements ShouldQueue
             $certificadoCliente = Certificado::where('empresa_id', $empresa->id)
                 ->first();
             //$certificado = getenv("CAMINHO_CERTIFICADO_LOCAL").$certificadoCliente->arquivo;
-            if(getenv("AMBIENTE_PRODUCAO") == 0){
-                //desenvolvimento
-                $certificado = getenv("CAMINHO_CERTIFICADO_LOCAL").$certificadoCliente->arquivo;
-            }else{
-                $certificado = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
-            }
+            $certificado = \App\Models\Certificado::pastaCertificados().$certificadoCliente->arquivo;
 
             $config = new \stdClass();
             $config->tpamb = 1; //1 - Produção, 2 - Homologação

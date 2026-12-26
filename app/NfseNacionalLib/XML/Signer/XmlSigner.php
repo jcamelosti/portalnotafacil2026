@@ -56,11 +56,7 @@ class XmlSigner
     {
         $oCert = new CommonCertificado();    
        
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_LOCAL");
-        }else{
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_PROD");
-        }
+        $oCert->pathCerts = \App\Models\Certificado::pastaCertificados();
 
         $empresaSessao = Empresa::where('cpf_cnpj', $prestadorCpfCnpj)->first();
        
@@ -68,11 +64,7 @@ class XmlSigner
             ->first();
         $oCert->cnpj = $empresaSessao->cpf_cnpj;
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $certificadoPath = getenv("CAMINHO_CERTIFICADO_LOCAL").$certificadoCliente->arquivo;
-        }else{
-            $certificadoPath = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
-        }
+        $certificadoPath = \App\Models\Certificado::pastaCertificados().$certificadoCliente->arquivo;
 
         $oCert->loadPfx(
            $certificadoCliente->conteudoPfx(),

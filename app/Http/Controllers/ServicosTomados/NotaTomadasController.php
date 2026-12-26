@@ -256,12 +256,7 @@ class NotaTomadasController extends Controller
             return redirect()->route('servicos-tomados.index');
         }
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            //desenvolvimento
-            $certificado = getenv("CAMINHO_CERTIFICADO_LOCAL").$certificadoCliente->arquivo;
-        }else{
-            $certificado = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
-        }
+        $certificado = \App\Models\Certificado::pastaCertificados().$certificadoCliente->arquivo;
         
         try {
             $config = new \stdClass();

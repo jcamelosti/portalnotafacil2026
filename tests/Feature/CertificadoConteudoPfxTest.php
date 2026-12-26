@@ -410,4 +410,74 @@ class CertificadoConteudoPfxTest extends TestCase
         // E o conteúdo abre na biblioteca usada pelo Ambiente Nacional
         $this->assertNotNull(\NFePHP\Common\Certificate::readPfx($cd['pfx_conteudo'], 'certa'));
     }
+
+    // ------------------------------------------------- pasta segura para .pem
+
+    /** storage/ e public/ temporários: nunca toca nas pastas reais. */
+    protected function pastasTemporarias(): array
+    {
+        $base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'cert_pastas_' . uniqid() . DIRECTORY_SEPARATOR;
+        mkdir($base . 'storage', 0777, true);
+        mkdir($base . 'public', 0777, true);
+        $this->app->useStoragePath($base . 'storage');
+        $this->app->instance('path.public', $base . 'public');
+
+        return [$base . 'storage' . DIRECTORY_SEPARATOR . 'certificados' . DIRECTORY_SEPARATOR, $base . 'public' . DIRECTORY_SEPARATOR];
+    }
+
+    public function test_pasta_vazia_relativa_ou_em_public_vira_storage_certificados()
+    {
+        [$padrao, $publica] = $this->pastasTemporarias();
+
+        $this->assertSame($padrao, Certificado::pastaSegura(''));
+        $this->assertSame($padrao, Certificado::pastaSegura(null));
+        $this->assertSame($padrao, Certificado::pastaSegura('certificados/'));
+        $this->assertSame($padrao, Certificado::pastaSegura($publica));
+        $this->assertSame($padrao, Certificado::pastaSegura($publica . 'sub' . DIRECTORY_SEPARATOR));
+        $this->assertDirectoryExists($padrao);
+
+        // Pasta válida fora de public/ é mantida (com separador no fim)
+        $this->assertSame($this->pasta, Certificado::pastaSegura(rtrim($this->pasta, '/\\')));
+
+        putenv('CAMINHO_CERTIFICADO_LOCAL=');
+        $this->assertSame($padrao, Certificado::pastaCertificados());
+    }
+
+    public function test_load_pfx_com_pasta_vazia_nao_grava_em_public()
+    {
+        [$padrao, $publica] = $this->pastasTemporarias();
+        $anterior = getcwd();
+        chdir($publica); // como numa requisição web
+
+        try {
+            $oCert = new \NFePHP\Common\Certificado();
+            $oCert->pathCerts = '';
+            $oCert->cnpj = '11222333000181';
+            $oCert->loadPfx($this->gerarPfx('certa'), 'certa');
+        } finally {
+            chdir($anterior);
+        }
+
+        $this->assertSame([], glob($publica . '*.pem'));
+        $this->assertFileExists($padrao . '11222333000181_certKEY.pem');
+        $this->assertSame($padrao . '11222333000181_certKEY.pem', $oCert->certKeyFile);
+    }
+
+    public function test_job_remove_chave_exposta_em_public_e_preserva_outros_arquivos()
+    {
+        [, $publica] = $this->pastasTemporarias();
+        Log::spy();
+        file_put_contents($publica . '51424140000128_certKEY.pem', 'chave');
+        file_put_contents($publica . '51424140000128_pubKEY.pem', 'pub');
+        file_put_contents($publica . 'index.php', '<?php');
+        file_put_contents($publica . 'manual_KEY.pem', 'nao segue o padrao');
+
+        (new \App\Jobs\LimparArquivosPemCertificadoJob())->handle();
+
+        $this->assertFileDoesNotExist($publica . '51424140000128_certKEY.pem');
+        $this->assertFileDoesNotExist($publica . '51424140000128_pubKEY.pem');
+        $this->assertFileExists($publica . 'index.php');
+        $this->assertFileExists($publica . 'manual_KEY.pem');
+        Log::shouldHaveReceived('critical')->twice();
+    }
 }

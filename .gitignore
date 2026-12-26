@@ -11,3 +11,10 @@ Homestead.yaml
 npm-debug.log
 yarn-error.log
 /storage/certificados/
+# Certificados digitais e chaves: nunca versionar (o loadPfx chegou a gravar
+# <cnpj>_certKEY.pem em public/ quando a pasta do .env estava vazia)
+*KEY.pem
+*.pfx
+*.p12
+*.jks
+!/tests/Fixtures/*.pem

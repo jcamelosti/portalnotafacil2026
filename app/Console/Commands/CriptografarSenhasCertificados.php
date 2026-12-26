@@ -68,9 +68,7 @@ class CriptografarSenhasCertificados extends Command
             'sem_arquivo' => [],
         ];
 
-        $pasta = getenv('AMBIENTE_PRODUCAO') == 0
-            ? getenv('CAMINHO_CERTIFICADO_LOCAL')
-            : getenv('CAMINHO_CERTIFICADO_PROD');
+        $pasta = Certificado::pastaCertificados();
 
         Certificado::query()
             ->select(['id', 'empresa_id', 'senha', 'arquivo'])

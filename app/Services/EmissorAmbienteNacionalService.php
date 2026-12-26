@@ -418,11 +418,7 @@ class EmissorAmbienteNacionalService
         $certificadoCliente = Certificado::where('empresa_id', Session::get('empresa_selecionada'))
             ->first();
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $path = getenv("CAMINHO_CERTIFICADO_LOCAL");
-        }else{
-            $path = getenv("CAMINHO_CERTIFICADO_PROD");
-        }
+        $path = \App\Models\Certificado::pastaCertificados();
         
         $certificado = $path.$certificadoCliente->arquivo;
         
@@ -861,11 +857,7 @@ class EmissorAmbienteNacionalService
         $certificadoCliente = Certificado::where('empresa_id', Session::get('empresa_selecionada'))
             ->first();
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $path = getenv("CAMINHO_CERTIFICADO_LOCAL");
-        }else{
-            $path = getenv("CAMINHO_CERTIFICADO_PROD");
-        }
+        $path = \App\Models\Certificado::pastaCertificados();
         
         $certificado = $path.$certificadoCliente->arquivo;
         

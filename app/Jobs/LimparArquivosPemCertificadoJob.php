@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Log;
  * Esses arquivos são regravados por NFePHP\Common\Certificado::loadPfx() sempre que
  * um fluxo vai assinar ou transmitir (IssnetTrait, CertificateManager), então podem
  * ser apagados entre um uso e outro. Os .pfx e demais arquivos não são tocados.
+ * Também remove chaves que tenham parado em public/ (ver removerChavesExpostasEmPublic).
  */
 class LimparArquivosPemCertificadoJob implements ShouldQueue
 {
@@ -38,19 +39,18 @@ class LimparArquivosPemCertificadoJob implements ShouldQueue
 
     public function handle(): void
     {
-        $pasta = getenv('AMBIENTE_PRODUCAO') == 0
-            ? getenv('CAMINHO_CERTIFICADO_LOCAL')
-            : getenv('CAMINHO_CERTIFICADO_PROD');
+        // Mesma pasta onde o loadPfx grava (nunca vazia, relativa ou dentro de public/)
+        $pasta = \App\Models\Certificado::pastaCertificados();
 
-        // Sem pasta configurada não há o que limpar; evita operar no diretório corrente
-        if (empty($pasta) || !is_dir($pasta)) {
-            Log::warning('Limpeza de .pem ignorada: pasta de certificados inválida.', [
-                'pasta' => $pasta,
-            ]);
-            return;
+        if (is_dir($pasta)) {
+            $this->limparPasta($pasta);
         }
 
-        $pasta = rtrim($pasta, '/\\') . DIRECTORY_SEPARATOR;
+        $this->removerChavesExpostasEmPublic();
+    }
+
+    protected function limparPasta(string $pasta): void
+    {
         $limite = time() - ($this->idadeMinimaMinutos * 60);
 
         $removidos = 0;
@@ -90,6 +90,31 @@ class LimparArquivosPemCertificadoJob implements ShouldQueue
             Log::info('Limpeza de arquivos .pem de certificados concluída.', [
                 'removidos' => $removidos,
                 'falhas' => $falhas,
+            ]);
+        }
+    }
+
+    /**
+     * Rede de segurança: antes da correção da pasta, caminho vazio fazia o loadPfx gravar
+     * <cnpj>_certKEY.pem (chave privada sem senha) em public/, baixável pela URL.
+     * Qualquer <cnpj>_(cert|pub|pri)KEY.pem na raiz de public/ é removido na hora.
+     */
+    protected function removerChavesExpostasEmPublic(): void
+    {
+        $publica = rtrim(public_path(), '/\\') . DIRECTORY_SEPARATOR;
+
+        foreach (glob($publica . '*KEY.pem') ?: [] as $caminho) {
+            $nome = basename($caminho);
+
+            if (!preg_match('/^\d{11,14}_(cert|pub|pri)KEY\.pem$/', $nome) || !is_file($caminho) || is_link($caminho)) {
+                continue;
+            }
+
+            $removido = @unlink($caminho);
+
+            Log::critical('Chave de certificado encontrada em public/ (exposta pela URL).', [
+                'arquivo' => $nome,
+                'removido' => $removido,
             ]);
         }
     }

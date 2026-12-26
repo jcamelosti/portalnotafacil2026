@@ -364,11 +364,7 @@ class NfseNacional extends Controller
             $empresa_portal = Empresa::find($servico->empresa_cliente_id);
         }
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $path = getenv("CAMINHO_CERTIFICADO_LOCAL");
-        }else{
-            $path = getenv("CAMINHO_CERTIFICADO_PROD");
-        }
+        $path = \App\Models\Certificado::pastaCertificados();
 
         $certificado = $path.$certificadoCliente->arquivo;
         
@@ -588,11 +584,7 @@ class NfseNacional extends Controller
         $certificadoCliente = Certificado::where('empresa_id', Session::get('empresa_selecionada'))
             ->first();
     
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $path = getenv("CAMINHO_CERTIFICADO_LOCAL");
-        }else{
-            $path = getenv("CAMINHO_CERTIFICADO_PROD");
-        }
+        $path = \App\Models\Certificado::pastaCertificados();
 
         $certificado = $path.$certificadoCliente->arquivo;
         

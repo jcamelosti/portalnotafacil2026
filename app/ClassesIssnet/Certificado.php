@@ -178,6 +178,9 @@ class Certificado{
                 );
             }*/
         }
+        // Nunca gravar a chave no diretório atual (public/ nas requisições web) nem dentro
+        // de public/: caminho vazio, relativo ou público vira storage/certificados.
+        $this->pathCerts = \App\Models\Certificado::pastaSegura($this->pathCerts);
         //monta o path completo com o nome da chave privada
         $this->priKeyFile = $this->pathCerts.$this->cnpj.'_priKEY.pem';
         //monta o path completo com o nome da chave publica

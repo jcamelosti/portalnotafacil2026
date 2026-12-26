@@ -102,9 +102,7 @@ class ExcluirCertificadoVencidoJob implements ShouldQueue
             return;
         }
 
-        $caminhoBase = getenv('AMBIENTE_PRODUCAO') == 0
-            ? getenv('CAMINHO_CERTIFICADO_LOCAL')
-            : getenv('CAMINHO_CERTIFICADO_PROD');
+        $caminhoBase = Certificado::pastaCertificados();
 
         // basename evita que um valor malformado no banco aponte para fora da pasta
         $arquivo = basename($certificado->arquivo);

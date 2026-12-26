@@ -449,7 +449,7 @@ class CertificadoController extends Controller
                         $this->gerarPem($empresa, $conteudoPfx, $senha);
                         
                         session()->flash('message', 'Registro Atualizado com Sucesso.');
-                        return redirect()->route('empresas-certificados.edit', $certificadoUpd->id)->withErrors($dadosCertificado);
+                        return redirect()->route('empresas-certificados.edit', $certificadoUpd->id);
                     }else{
                         
                         session()->flash('danger', 'Não foi possível atualizar o certificado.');

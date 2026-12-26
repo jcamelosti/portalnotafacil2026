@@ -128,11 +128,7 @@ trait IssnetTrait
         $endPoint   = $endPointUrl->url_endpoint;
 
         
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $certificado = getenv("CAMINHO_CERTIFICADO_LOCAL").$empresaSessao->cpf_cnpj."_certKEY.pem";
-        }else{
-            $certificado = getenv("CAMINHO_CERTIFICADO_PROD").$empresaSessao->cpf_cnpj."_certKEY.pem";
-        }
+        $certificado = \App\Models\Certificado::pastaCertificados().$empresaSessao->cpf_cnpj."_certKEY.pem";
         $passwordCert = $certificadoCliente->senhaDecifrada();
               
         $options = [
@@ -221,11 +217,7 @@ trait IssnetTrait
         $wsdl       = $endPointUrl->url_endpoint2;
         $endPoint   = $endPointUrl->url_endpoint2;
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $certificado = getenv("CAMINHO_CERTIFICADO_LOCAL").$empresa->cpf_cnpj."_certKEY.pem";
-        }else{
-            $certificado = getenv("CAMINHO_CERTIFICADO_PROD").$empresa->cpf_cnpj."_certKEY.pem";
-        }
+        $certificado = \App\Models\Certificado::pastaCertificados().$empresa->cpf_cnpj."_certKEY.pem";
         $passwordCert = $certificadoCliente->senhaDecifrada();
         
         $options = [
@@ -442,11 +434,7 @@ trait IssnetTrait
     public function assinarXml($xml, $tag = ''){
         $oCert = new Certificado();        
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_LOCAL");
-        }else{
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_PROD");
-        }
+        $oCert->pathCerts = \App\Models\Certificado::pastaCertificados();
 
         if(request()->session()->has('empresa_selecionada')){
             $empresaSessao = request()->session()->get('empresa_selecionada');
@@ -459,11 +447,7 @@ trait IssnetTrait
             ->first();
         $oCert->cnpj = $empresaSessao->cpf_cnpj;
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $certificadoPath = getenv("CAMINHO_CERTIFICADO_LOCAL").$certificadoCliente->arquivo;
-        }else{
-            $certificadoPath = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
-        }
+        $certificadoPath = \App\Models\Certificado::pastaCertificados().$certificadoCliente->arquivo;
 
         $oCert->loadPfx(
            $certificadoCliente->conteudoPfx(),
@@ -484,11 +468,7 @@ trait IssnetTrait
     public function assinarXmlTag($xml, $tag = ''){
         $oCert = new Certificado();        
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_LOCAL");
-        }else{
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_PROD");
-        }
+        $oCert->pathCerts = \App\Models\Certificado::pastaCertificados();
 
         if(request()->session()->has('empresa_selecionada')){
             $empresaSessao = request()->session()->get('empresa_selecionada');
@@ -501,11 +481,7 @@ trait IssnetTrait
             ->first();
         $oCert->cnpj = $empresaSessao->cpf_cnpj;
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $certificadoPath = getenv("CAMINHO_CERTIFICADO_LOCAL").$certificadoCliente->arquivo;
-        }else{
-            $certificadoPath = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
-        }
+        $certificadoPath = \App\Models\Certificado::pastaCertificados().$certificadoCliente->arquivo;
 
         $oCert->loadPfx(
            $certificadoCliente->conteudoPfx(),
@@ -530,11 +506,7 @@ trait IssnetTrait
     public function assinarXmlApi($xml, $tag = '', $prestadorCpfCnpj){
         $oCert = new Certificado();        
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_LOCAL");
-        }else{
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_PROD");
-        }
+        $oCert->pathCerts = \App\Models\Certificado::pastaCertificados();
 
         $empresaSessao = Empresa::where('cpf_cnpj', $prestadorCpfCnpj)
             ->first();
@@ -544,11 +516,7 @@ trait IssnetTrait
 
         $oCert->cnpj = $empresaSessao->cpf_cnpj;
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $certificadoPath = getenv("CAMINHO_CERTIFICADO_LOCAL").$certificadoCliente->arquivo;
-        }else{
-            $certificadoPath = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
-        }
+        $certificadoPath = \App\Models\Certificado::pastaCertificados().$certificadoCliente->arquivo;
 
         $oCert->loadPfx(
            $certificadoCliente->conteudoPfx(),
@@ -886,11 +854,7 @@ trait IssnetTrait
     {
         $oCert = new Certificado();        
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_LOCAL");
-        }else{
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_PROD");
-        }
+        $oCert->pathCerts = \App\Models\Certificado::pastaCertificados();
 
         if(request()->session()->has('empresa_selecionada')){
             $empresaSessao = request()->session()->get('empresa_selecionada');
@@ -904,11 +868,7 @@ trait IssnetTrait
 
         $oCert->cnpj = $empresaSessao->cpf_cnpj;
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $certificadoPath = getenv("CAMINHO_CERTIFICADO_LOCAL").$certificadoCliente->arquivo;
-        }else{
-            $certificadoPath = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
-        }
+        $certificadoPath = \App\Models\Certificado::pastaCertificados().$certificadoCliente->arquivo;
 
         $oCert->loadPfx(
            $certificadoCliente->conteudoPfx(),
@@ -930,11 +890,7 @@ trait IssnetTrait
     {
         $oCert = new Certificado();        
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_LOCAL");
-        }else{
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_PROD");
-        }
+        $oCert->pathCerts = \App\Models\Certificado::pastaCertificados();
 
         $empresaSessao = Empresa::where('cpf_cnpj', $prestadorCpfCnpj)->first();
        
@@ -942,11 +898,7 @@ trait IssnetTrait
             ->first();
         $oCert->cnpj = $empresaSessao->cpf_cnpj;
 
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $certificadoPath = getenv("CAMINHO_CERTIFICADO_LOCAL").$certificadoCliente->arquivo;
-        }else{
-            $certificadoPath = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
-        }
+        $certificadoPath = \App\Models\Certificado::pastaCertificados().$certificadoCliente->arquivo;
 
         $oCert->loadPfx(
            $certificadoCliente->conteudoPfx(),

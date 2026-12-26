@@ -135,6 +135,9 @@ class AcessoOutrasEmpresasTest extends TestCase
         file_put_contents($pasta . '/00000000000191.pfx', 'original');
         $proprio = $this->certificado($this->propria);
 
+        // Este teste confere o nome do arquivo em disco: não pode depender do .env local
+        config(['certificados.gravar_arquivo_disco' => true]);
+
         // .pfx válido: só um certificado que abre é gravado (o inválido é recusado antes).
         // Os .pem gerados vão para a pasta temporária, nunca para a real.
         $caminhoAnterior = getenv('CAMINHO_CERTIFICADO_LOCAL');
