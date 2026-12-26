@@ -31,8 +31,11 @@ Route::controller(RegisterController::class)->group(function(){
 });
 
 Route::middleware('auth:sanctum')->group( function () {
-    Route::resource('emissor', NotaController::class);
-    Route::post('emissor/cancelar', [NotaController::class, 'cancelarNota']);
+    // Desativadas em 2026-12-26: Api\NotaController não é utilizado e o store/emitir
+    // localiza a empresa só por CNPJ + IM, sem conferir o dono (emissão com certificado
+    // de terceiros). Antes de reativar, incluir a checagem de propriedade da empresa.
+    // Route::resource('emissor', NotaController::class);
+    // Route::post('emissor/cancelar', [NotaController::class, 'cancelarNota']);
 
     Route::prefix('usuarios')
         ->controller(UsuarioController::class)
