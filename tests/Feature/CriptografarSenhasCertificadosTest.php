@@ -221,7 +221,7 @@ class CriptografarSenhasCertificadosTest extends TestCase
 
         $this->artisan('certificados:criptografar-senhas', ['--force' => true])
             ->expectsOutput("Informativo: .pfx não abre com a senha (já não funcionava) — IDs: {$naoAbre}")
-            ->expectsOutput("Informativo: arquivo .pfx ausente no disco — IDs: {$semArquivo}")
+            ->expectsOutput("Informativo: .pfx ausente no banco e no disco — IDs: {$semArquivo}")
             ->assertExitCode(0);
 
         foreach ([$abre => 'certa', $naoAbre => 'errada', $semArquivo => 'x'] as $id => $senha) {

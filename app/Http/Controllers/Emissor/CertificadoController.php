@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use NFePHP\Common\Certificado as CommonCertificado;
 
@@ -228,13 +229,18 @@ class CertificadoController extends Controller
 
         $rules = array(
             'empresa_id' => 'required',
-            'password' => 'required|between:4,100|confirmed'
+            'password' => 'required|between:4,100|confirmed',
+            // Sem arquivo (ou upload recusado pelo PHP por tamanho) a tela ficava em branco
+            'certificado' => 'required|file'
         );
         $messages = array(
             'empresa_id' => 'Informe a Empresa',
             'password.required' => 'É necessário informar a Senha do Certificado.',
             'password.between' => 'A senha deve possui de 4 a 100 digitos.',
             'password.confirmed' => 'As Senhas não coincidem. Redigite-as',
+            'certificado.required' => 'Selecione o arquivo do certificado.',
+            'certificado.file' => 'Selecione o arquivo do certificado.',
+            'certificado.uploaded' => 'Não foi possível receber o arquivo do certificado (ele pode ser grande demais). Tente novamente.',
         );
 
         $validator = Validator::make($data, $rules, $messages);
@@ -247,24 +253,39 @@ class CertificadoController extends Controller
             if($request->hasFile('certificado')){
                 $certificado = $request->file('certificado');
                 $nameArquivo = preg_replace('/[^0-9]/', '', $empresa->cpf_cnpj).'.'.$certificado->getClientOriginalExtension();
-                $destinationPath = storage_path('/certificados/');
-                $certificado->move($destinationPath, $nameArquivo);
-                $caminhoCertificado = storage_path('/certificados/').$nameArquivo;
-                $dadosCertificado = CertificadoDigital::lerDadosCertificado($caminhoCertificado, $request->get('password'));
+                $conteudoPfx = (string) file_get_contents($certificado->getRealPath());
+                $senha = $request->get('password');
+
+                // Valida antes de gravar qualquer coisa
+                $dadosCertificado = CertificadoDigital::lerDadosCertificadoConteudo($conteudoPfx, $senha);
 
                 if(isset($dadosCertificado['data_validade'])){
-                    $novoCertificado = $this->certificadoModel->create([
-                        'user_id' => Auth::user()->id,
-                        'empresa_id' => $request->get('empresa_id'),
-                        'razao_social' =>  $dadosCertificado['razao_social'],
-                        'senha' => Certificado::valorParaGravarSenha($request->get('password')),
-                        'arquivo' => $nameArquivo,
-                        'data_validade' => $dadosCertificado['data_validade']
-                    ]);
+                    try {
+                        $valorConteudo = Certificado::valorParaGravarConteudo($conteudoPfx);
 
-                    $novoCertificado->garantirSenhaGravada($request->get('password'));
+                        DB::transaction(function () use ($request, $dadosCertificado, $senha, $nameArquivo, $conteudoPfx, $valorConteudo) {
+                            $novoCertificado = $this->certificadoModel->create([
+                                'user_id' => Auth::user()->id,
+                                'empresa_id' => $request->get('empresa_id'),
+                                'razao_social' =>  $dadosCertificado['razao_social'],
+                                'senha' => Certificado::valorParaGravarSenha($senha),
+                                'arquivo' => $nameArquivo,
+                                'arquivo_conteudo' => $valorConteudo,
+                                'data_validade' => $dadosCertificado['data_validade']
+                            ]);
 
-                    $this->gerarPem($empresa, $caminhoCertificado, $request->get('password'));
+                            $novoCertificado->garantirSenhaGravada($senha);
+                            $novoCertificado->garantirConteudoGravado($conteudoPfx);
+                        });
+                    } catch (\RuntimeException $e) {
+                        Log::critical('Falha ao gravar o certificado.', ['empresa_id' => $empresa->id, 'motivo' => $e->getMessage()]);
+                        session()->flash('danger', 'Não foi possível gravar o certificado. Tente novamente ou fale com o suporte.');
+                        return redirect()->route('empresas-certificados.create');
+                    }
+
+                    $this->gravarArquivoDisco($certificado, $nameArquivo);
+
+                    $this->gerarPem($empresa, $conteudoPfx, $senha);
 
                     session()->flash('message', 'Cadastro de Certificado realizado com sucesso.');
                     return redirect()->route('empresas-certificados.index');
@@ -272,6 +293,10 @@ class CertificadoController extends Controller
                     return redirect()->route('empresas-certificados.create')->withErrors($dadosCertificado);
                 }
             }
+
+            // Segurança: nunca terminar sem resposta (a validação já exige o arquivo)
+            return redirect()->route('empresas-certificados.create')
+                ->withErrors(['certificado' => 'Selecione o arquivo do certificado.']);
         }
     }
 
@@ -365,13 +390,18 @@ class CertificadoController extends Controller
         try{
             $rules = array(
                 'empresa_id' => 'required',
-                'password' => 'required|between:4,100|confirmed'
+                'password' => 'required|between:4,100|confirmed',
+                // Sem arquivo (ou upload recusado pelo PHP por tamanho) a tela ficava em branco
+                'certificado' => 'required|file'
             );
             $messages = array(
                 'empresa_id' => 'Informe a Empresa',
                 'password.required' => 'É necessário informar a Senha do Certificado.',
                 'password.between' => 'A senha deve possui de 4 a 100 digitos.',
                 'password.confirmed' => 'As Senhas não coincidem. Redigite-as',
+                'certificado.required' => 'Selecione o arquivo do certificado.',
+                'certificado.file' => 'Selecione o arquivo do certificado.',
+                'certificado.uploaded' => 'Não foi possível receber o arquivo do certificado (ele pode ser grande demais). Tente novamente.',
             );
 
             $validator = Validator::make($data, $rules, $messages);
@@ -386,23 +416,37 @@ class CertificadoController extends Controller
                 if($request->hasFile('certificado')){
                     $certificado = $request->file('certificado');
                     $nameArquivo = preg_replace('/[^0-9]/', '', $empresa->cpf_cnpj).'.'.$certificado->getClientOriginalExtension();
-                    $destinationPath = storage_path('certificados/');
-                    $certificado->move($destinationPath, $nameArquivo);
-                    $caminhoCertificado = storage_path('certificados/').$nameArquivo;
-                 
-                    $dadosCertificado = CertificadoDigital::lerDadosCertificado($caminhoCertificado, $request->get('password'));
-                    
-                    if(isset($dadosCertificado['data_validade'])){
-                        $certificadoUpd->update([
-                            'razao_social' =>  $dadosCertificado['razao_social'],
-                            'senha' => Certificado::valorParaGravarSenha($request->get('password')),
-                            'arquivo' => $nameArquivo,
-                            'data_validade' => $dadosCertificado['data_validade']
-                        ]);
+                    $conteudoPfx = (string) file_get_contents($certificado->getRealPath());
+                    $senha = $request->get('password');
 
-                        $certificadoUpd->garantirSenhaGravada($request->get('password'));
-                        
-                        $this->gerarPem($empresa, $caminhoCertificado, $request->get('password'));
+                    // Valida antes de gravar: um upload inválido não pode substituir o certificado atual
+                    $dadosCertificado = CertificadoDigital::lerDadosCertificadoConteudo($conteudoPfx, $senha);
+
+                    if(isset($dadosCertificado['data_validade'])){
+                        try {
+                            $valorConteudo = Certificado::valorParaGravarConteudo($conteudoPfx);
+
+                            DB::transaction(function () use ($certificadoUpd, $dadosCertificado, $senha, $nameArquivo, $conteudoPfx, $valorConteudo) {
+                                $certificadoUpd->update([
+                                    'razao_social' =>  $dadosCertificado['razao_social'],
+                                    'senha' => Certificado::valorParaGravarSenha($senha),
+                                    'arquivo' => $nameArquivo,
+                                    'arquivo_conteudo' => $valorConteudo,
+                                    'data_validade' => $dadosCertificado['data_validade']
+                                ]);
+
+                                $certificadoUpd->garantirSenhaGravada($senha);
+                                $certificadoUpd->garantirConteudoGravado($conteudoPfx);
+                            });
+                        } catch (\RuntimeException $e) {
+                            Log::critical('Falha ao gravar o certificado.', ['certificado_id' => $certificadoUpd->id, 'motivo' => $e->getMessage()]);
+                            session()->flash('danger', 'Não foi possível gravar o certificado. Tente novamente ou fale com o suporte.');
+                            return redirect()->route('empresas-certificados.edit', $certificadoUpd->id);
+                        }
+
+                        $this->gravarArquivoDisco($certificado, $nameArquivo);
+
+                        $this->gerarPem($empresa, $conteudoPfx, $senha);
                         
                         session()->flash('message', 'Registro Atualizado com Sucesso.');
                         return redirect()->route('empresas-certificados.edit', $certificadoUpd->id)->withErrors($dadosCertificado);
@@ -412,33 +456,54 @@ class CertificadoController extends Controller
                         return redirect()->route('empresas-certificados.edit', $certificadoUpd->id)->withErrors($dadosCertificado);
                     }
                 }
+
+                // Segurança: nunca terminar sem resposta (a validação já exige o arquivo)
+                return redirect()->route('empresas-certificados.edit', $certificadoUpd->id)
+                    ->withErrors(['certificado' => 'Selecione o arquivo do certificado.']);
             }
         }catch(\Exception $e){
-            dd($e->getMessage());
+            // A mensagem fica só no log: pode conter caminho ou detalhe interno
+            Log::error('Erro ao atualizar o certificado.', [
+                'certificado_id' => $certificadoUpd->id,
+                'empresa_id' => $certificadoUpd->empresa_id,
+                'erro' => $e->getMessage(),
+            ]);
             session()->flash('danger', 'Não foi possível atualizar o certificado.');
             return redirect()->route('empresas-certificados.edit', $certificadoUpd->id);
         }
     }
 
-    protected function gerarPem($empresa, $caminhoCertificado, $senhaCertificado){
+    /**
+     * Grava o .pfx em storage/certificados enquanto CERTIFICADO_GRAVAR_ARQUIVO_DISCO=true
+     * (rede de segurança da transição para o banco). Só depois de validado e salvo no banco.
+     */
+    protected function gravarArquivoDisco($arquivoEnviado, string $nameArquivo): void
+    {
+        if (!config('certificados.gravar_arquivo_disco')) {
+            return;
+        }
+
+        $arquivoEnviado->move(storage_path('certificados/'), $nameArquivo);
+    }
+
+    protected function gerarPem($empresa, $conteudoPfx, $senhaCertificado){
         try{
             $oCert = new CommonCertificado();
-                    
-            if(getenv("AMBIENTE_PRODUCAO") == 0){
-                $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_LOCAL");
-            }else{
-                $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_PROD");
-            }
-
+            $oCert->pathCerts = Certificado::pastaCertificados();
             $oCert->cnpj = $empresa->cpf_cnpj;
-            $oCert->loadPfxFile(
-                $caminhoCertificado,
+            $oCert->loadPfx(
+                $conteudoPfx,
                 $senhaCertificado
             );
 
             $oCert->signXML('<root><item>1</item></root>', 'root');
         }catch(\Exception $e){
-            dd($e->getMessage());
+            // O certificado já foi validado e salvo; os .pem são regerados a cada uso
+            // (loadPfx), então uma falha aqui não impede o cadastro.
+            Log::warning('Não foi possível gerar os .pem do certificado após o cadastro.', [
+                'empresa_id' => $empresa->id,
+                'erro' => $e->getMessage(),
+            ]);
         }
     }
 }

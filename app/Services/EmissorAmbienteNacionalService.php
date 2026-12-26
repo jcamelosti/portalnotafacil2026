@@ -432,7 +432,7 @@ class EmissorAmbienteNacionalService
             
             $configJson = json_encode($config);
             
-            $content = file_get_contents($certificado);
+            $content = $certificadoCliente->conteudoPfx();
             $password = $certificadoCliente->senhaDecifrada();
 
             $cert = \NFePHP\Common\Certificate::readPfx($content, $password);
@@ -875,7 +875,7 @@ class EmissorAmbienteNacionalService
             
             $configJson = json_encode($config);
             
-            $content = file_get_contents($certificado);
+            $content = $certificadoCliente->conteudoPfx();
             $password = $certificadoCliente->senhaDecifrada();
 
             $cert = \NFePHP\Common\Certificate::readPfx($content, $password);

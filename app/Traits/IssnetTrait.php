@@ -465,8 +465,8 @@ trait IssnetTrait
             $certificadoPath = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
         }
 
-        $oCert->loadPfxFile(
-           $certificadoPath,
+        $oCert->loadPfx(
+           $certificadoCliente->conteudoPfx(),
            $certificadoCliente->senhaDecifrada()
         );
 
@@ -507,8 +507,8 @@ trait IssnetTrait
             $certificadoPath = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
         }
 
-        $oCert->loadPfxFile(
-           $certificadoPath,
+        $oCert->loadPfx(
+           $certificadoCliente->conteudoPfx(),
            $certificadoCliente->senhaDecifrada()
         );
 
@@ -550,8 +550,8 @@ trait IssnetTrait
             $certificadoPath = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
         }
 
-        $oCert->loadPfxFile(
-           $certificadoPath,
+        $oCert->loadPfx(
+           $certificadoCliente->conteudoPfx(),
            $certificadoCliente->senhaDecifrada()
         );
 
@@ -910,8 +910,8 @@ trait IssnetTrait
             $certificadoPath = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
         }
 
-        $oCert->loadPfxFile(
-           $certificadoPath,
+        $oCert->loadPfx(
+           $certificadoCliente->conteudoPfx(),
            $certificadoCliente->senhaDecifrada()
         );
 
@@ -948,8 +948,8 @@ trait IssnetTrait
             $certificadoPath = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
         }
 
-        $oCert->loadPfxFile(
-           $certificadoPath,
+        $oCert->loadPfx(
+           $certificadoCliente->conteudoPfx(),
            $certificadoCliente->senhaDecifrada()
         );
 

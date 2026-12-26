@@ -102,7 +102,7 @@ class ConsultarDFeEmpresaJob implements ShouldQueue
             //$config->formatOutput = true; // Para debug retorna XML formatado
             $configJson = json_encode($config);
 
-            $content = file_get_contents($certificado);
+            $content = $certificadoCliente->conteudoPfx();
             $password = $certificadoCliente->senhaDecifrada();
            
             $cert = \NFePHP\Common\Certificate::readPfx($content, $password);

@@ -139,15 +139,16 @@ class CriptografarSenhasCertificados extends Command
 
     protected function verificarPfx(Certificado $certificado, string $senha, string $pasta): void
     {
-        $caminho = $pasta . basename((string) $certificado->arquivo);
-
-        if ($pasta === '' || empty($certificado->arquivo) || !is_file($caminho)) {
+        // Banco (arquivo_conteudo) ou, se ainda não importado, o arquivo em disco
+        try {
+            $conteudo = $certificado->conteudoPfx();
+        } catch (\RuntimeException $e) {
             $this->relatorio['sem_arquivo'][] = $certificado->id;
             return;
         }
 
         $dados = [];
-        if (!@openssl_pkcs12_read((string) file_get_contents($caminho), $dados, $senha)) {
+        if (!@openssl_pkcs12_read($conteudo, $dados, $senha)) {
             $this->relatorio['pfx_nao_abre'][] = $certificado->id;
         }
     }
@@ -163,7 +164,7 @@ class CriptografarSenhasCertificados extends Command
             'alterados_durante_execucao' => 'Pulados: alterados durante a execução (rodar de novo)',
             'falhas' => 'Falhas (não alterados; ver log)',
             'pfx_nao_abre' => 'Informativo: .pfx não abre com a senha (já não funcionava)',
-            'sem_arquivo' => 'Informativo: arquivo .pfx ausente no disco',
+            'sem_arquivo' => 'Informativo: .pfx ausente no banco e no disco',
         ];
 
         $this->table(['Situação', 'Qtd'], array_map(function ($chave, $rotulo) {

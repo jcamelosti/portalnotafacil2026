@@ -21,4 +21,20 @@ return [
 
     'senha_chave' => env('CERTIFICADO_SENHA_CHAVE'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Gravar o .pfx também em disco
+    |--------------------------------------------------------------------------
+    |
+    | O .pfx é guardado cifrado em certificados.arquivo_conteudo (mesma chave
+    | acima). Enquanto true, o upload continua gravando o arquivo em
+    | storage/certificados, como rede de segurança durante a transição.
+    | Com false, o upload só grava no banco e exige a chave válida.
+    |
+    | .env: CERTIFICADO_GRAVAR_ARQUIVO_DISCO=false
+    |
+    */
+
+    'gravar_arquivo_disco' => env('CERTIFICADO_GRAVAR_ARQUIVO_DISCO', true),
+
 ];

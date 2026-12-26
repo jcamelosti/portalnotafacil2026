@@ -27,15 +27,11 @@ class XmlSigner
     public function assinar($xml, $tag = '', $empresaId){
         $cert = $this->certManager->getCertificate($empresaId);
         $empresa = Empresa::where('id', $empresaId)->first();
-        $certificadoPath = $cert['pfx'];
-
         $config = new \stdClass();
         $config->tpamb = $empresa->ambiente_emissao === 'HOMOLOGACAO' ? 2 : 1;
         $configJson = json_encode($config);
 
-        $content = file_get_contents($certificadoPath);
-                
-        $cert = \NFePHP\Common\Certificate::readPfx($content, $cert['password']);
+        $cert = \NFePHP\Common\Certificate::readPfx($cert['pfx_conteudo'], $cert['password']);
         $tools = new \Hadder\NfseNacional\Tools($configJson, $cert);
 
         $dom = new DOMDocument('1.0', 'UTF-8');
@@ -78,8 +74,8 @@ class XmlSigner
             $certificadoPath = getenv("CAMINHO_CERTIFICADO_PROD").$certificadoCliente->arquivo;
         }
 
-        $oCert->loadPfxFile(
-           $certificadoPath,
+        $oCert->loadPfx(
+           $certificadoCliente->conteudoPfx(),
            $certificadoCliente->senhaDecifrada()
         );
 
@@ -105,9 +101,7 @@ class XmlSigner
     public function sign(int $empresaId, string $content, string $tagname, ?string $mark, $rootname)
     {
         $cert = $this->certManager->getCertificate($empresaId);
-        $certificadoPath = $cert['pfx'];
-        $certificado = file_get_contents($certificadoPath);      
-        $cert = \NFePHP\Common\Certificate::readPfx($certificado, $cert['password']);
+        $cert = \NFePHP\Common\Certificate::readPfx($cert['pfx_conteudo'], $cert['password']);
 
         //linhas originais
         if (empty($mark)) {

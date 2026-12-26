@@ -80,6 +80,43 @@ class AcessoOutrasEmpresasTest extends TestCase
         $this->assertSame(0, DB::table('certificados')->count());
     }
 
+    /** Sem arquivo (ou upload recusado pelo PHP), a tela ficava em branco: precisa voltar com a mensagem. */
+    public function test_cadastro_e_edicao_sem_arquivo_voltam_ao_formulario_com_mensagem(): void
+    {
+        $this->storageTemporario();
+        $dados = ['empresa_id' => $this->propria->id, 'password' => 'senha1', 'password_confirmation' => 'senha1'];
+
+        $this->post(route('empresas-certificados.store'), $dados)
+            ->assertRedirect(route('empresas-certificados.create'))
+            ->assertSessionHasErrors(['certificado' => 'Selecione o arquivo do certificado.']);
+        $this->assertSame(0, DB::table('certificados')->count());
+
+        $proprio = $this->certificado($this->propria);
+        $antes = DB::table('certificados')->where('id', $proprio)->first();
+
+        $this->post(route('empresas-certificados.update', $proprio), $dados)
+            ->assertRedirect(route('empresas-certificados.edit', $proprio))
+            ->assertSessionHasErrors(['certificado' => 'Selecione o arquivo do certificado.']);
+        $this->assertEquals($antes, DB::table('certificados')->where('id', $proprio)->first());
+    }
+
+    public function test_upload_recusado_por_tamanho_volta_com_mensagem(): void
+    {
+        $this->storageTemporario();
+        $arquivo = tempnam(sys_get_temp_dir(), 'pfx');
+        // Como o PHP entrega um upload acima do upload_max_filesize
+        $recusado = new UploadedFile($arquivo, 'cert.pfx', null, UPLOAD_ERR_INI_SIZE, true);
+
+        $this->post(route('empresas-certificados.store'), [
+            'empresa_id' => $this->propria->id, 'password' => 'senha1', 'password_confirmation' => 'senha1',
+            'certificado' => $recusado,
+        ])
+            ->assertRedirect(route('empresas-certificados.create'))
+            ->assertSessionHasErrors(['certificado' => 'Não foi possível receber o arquivo do certificado (ele pode ser grande demais). Tente novamente.']);
+        $this->assertSame(0, DB::table('certificados')->count());
+        @unlink($arquivo);
+    }
+
     public function test_edicao_de_certificado_alheio_e_recusada(): void
     {
         $pasta = $this->storageTemporario();
@@ -98,11 +135,38 @@ class AcessoOutrasEmpresasTest extends TestCase
         file_put_contents($pasta . '/00000000000191.pfx', 'original');
         $proprio = $this->certificado($this->propria);
 
-        // Arquivo inválido: basta para ver em qual nome ele é gravado.
-        $this->post(route('empresas-certificados.update', $proprio), $this->upload($this->alheia));
+        // .pfx válido: só um certificado que abre é gravado (o inválido é recusado antes).
+        // Os .pem gerados vão para a pasta temporária, nunca para a real.
+        $caminhoAnterior = getenv('CAMINHO_CERTIFICADO_LOCAL');
+        $ambienteAnterior = getenv('AMBIENTE_PRODUCAO');
+        putenv('AMBIENTE_PRODUCAO=0');
+        putenv('CAMINHO_CERTIFICADO_LOCAL=' . $pasta . '/');
+
+        try {
+            $pfx = $this->pfxValido('senha1');
+            $this->post(route('empresas-certificados.update', $proprio), $this->upload($this->alheia, $pfx));
+        } finally {
+            putenv('CAMINHO_CERTIFICADO_LOCAL' . ($caminhoAnterior === false ? '' : '=' . $caminhoAnterior));
+            putenv('AMBIENTE_PRODUCAO' . ($ambienteAnterior === false ? '' : '=' . $ambienteAnterior));
+        }
 
         $this->assertSame('original', file_get_contents($pasta . '/00000000000191.pfx'));
-        $this->assertSame('novo', file_get_contents($pasta . '/11222333000181.pfx'));
+        $this->assertSame($pfx, file_get_contents($pasta . '/11222333000181.pfx'));
+        $this->assertSame('11222333000181.pfx', DB::table('certificados')->where('id', $proprio)->value('arquivo'));
+    }
+
+    private function pfxValido(string $senha): string
+    {
+        $config = dirname(PHP_BINARY) . '/extras/ssl/openssl.cnf';
+        $opcoes = is_file($config) ? ['config' => $config] : [];
+        $chave = @openssl_pkey_new(['private_key_bits' => 2048] + $opcoes);
+        if (!$chave) {
+            $this->markTestSkipped('OpenSSL sem configuração para gerar chave neste ambiente.');
+        }
+        $crt = openssl_csr_sign(openssl_csr_new(['commonName' => 'teste'], $chave, $opcoes), null, $chave, 1, $opcoes);
+        openssl_pkcs12_export($crt, $pfx, $chave, $senha);
+
+        return $pfx;
     }
 
     /** Redireciona storage_path() para a pasta temporária do sistema: o storage real não é tocado. */
@@ -115,11 +179,11 @@ class AcessoOutrasEmpresasTest extends TestCase
         return $base . '/certificados';
     }
 
-    private function upload(Empresa $empresa): array
+    private function upload(Empresa $empresa, string $conteudo = 'novo'): array
     {
         return [
             'empresa_id' => $empresa->id, 'password' => 'senha1', 'password_confirmation' => 'senha1',
-            'certificado' => UploadedFile::fake()->createWithContent('cert.pfx', 'novo'),
+            'certificado' => UploadedFile::fake()->createWithContent('cert.pfx', $conteudo),
         ];
     }
 
@@ -188,7 +252,7 @@ class AcessoOutrasEmpresasTest extends TestCase
         });
         Schema::create('certificados', function (Blueprint $t) {
             $t->id(); $t->unsignedBigInteger('user_id'); $t->unsignedBigInteger('empresa_id'); $t->string('razao_social')->nullable();
-            $t->string('arquivo'); $t->string('senha'); $t->date('data_validade')->nullable(); $t->timestamps();
+            $t->string('arquivo'); $t->text('arquivo_conteudo')->nullable(); $t->string('senha'); $t->date('data_validade')->nullable(); $t->timestamps();
         });
         Schema::create('tomadores', function (Blueprint $t) {
             $t->id(); $t->unsignedBigInteger('empresa_id'); $t->string('razao_social'); $t->string('cpf_cnpj'); $t->timestamps(); $t->softDeletes();

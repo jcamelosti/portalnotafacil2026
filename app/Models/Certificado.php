@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Encryption\Encrypter;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -25,7 +26,13 @@ class Certificado extends Model
         'razao_social',
         'senha',
         'data_validade',
-        'arquivo'
+        'arquivo',
+        'arquivo_conteudo'
+    ];
+
+    // O .pfx cifrado não deve aparecer em toArray()/JSON/logs
+    protected $hidden = [
+        'arquivo_conteudo',
     ];
 
     public function empresa()
@@ -150,6 +157,195 @@ class Certificado extends Model
         } catch (RuntimeException $e) {
             return false;
         }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Conteúdo do .pfx
+    |--------------------------------------------------------------------------
+    |
+    | Guardado cifrado em `arquivo_conteudo` ("enc:v1:" + payload, mesma chave da
+    | senha). NULL = ainda não importado: lê o arquivo em disco como antes.
+    | A coluna `arquivo` continua guardando o nome (<cnpj>.pfx), usado como
+    | nome de arquivo em integrações e no fallback.
+    |
+    */
+
+    /**
+     * Bytes do .pfx. Ponto único de leitura do certificado: não ler o arquivo direto.
+     */
+    public function conteudoPfx(): string
+    {
+        $valor = $this->valorArquivoConteudo();
+
+        if ($valor !== null && $valor !== '') {
+            return $this->decifrarConteudo($valor);
+        }
+
+        $caminho = $this->caminhoArquivoDisco();
+
+        if ($caminho === null || !is_file($caminho)) {
+            throw new RuntimeException(
+                "O arquivo do certificado {$this->id} não foi encontrado no banco nem em disco."
+            );
+        }
+
+        $conteudo = file_get_contents($caminho);
+
+        if ($conteudo === false) {
+            throw new RuntimeException("Não foi possível ler o arquivo do certificado {$this->id}.");
+        }
+
+        return $conteudo;
+    }
+
+    public function conteudoNoBanco(): bool
+    {
+        $valor = $this->valorArquivoConteudo();
+
+        return $valor !== null && $valor !== '';
+    }
+
+    /**
+     * Pasta dos certificados em disco, como os fluxos de emissão sempre usaram.
+     */
+    public static function pastaCertificados(): string
+    {
+        return (string) (getenv('AMBIENTE_PRODUCAO') == 0
+            ? getenv('CAMINHO_CERTIFICADO_LOCAL')
+            : getenv('CAMINHO_CERTIFICADO_PROD'));
+    }
+
+    public function caminhoArquivoDisco(): ?string
+    {
+        $pasta = static::pastaCertificados();
+
+        if ($pasta === '' || empty($this->arquivo)) {
+            return null;
+        }
+
+        return $pasta . basename((string) $this->arquivo);
+    }
+
+    /**
+     * Bytes do .pfx → valor cifrado (enc:v1:...). Lança exceção sem chave válida.
+     */
+    public static function cifrarConteudoPfx(string $conteudo): string
+    {
+        return self::PREFIXO_SENHA_CIFRADA . static::encrypterSenha()->encryptString($conteudo);
+    }
+
+    /**
+     * Valor a gravar em `arquivo_conteudo` no upload.
+     *
+     * Sem chave válida: se o .pfx também vai para o disco, devolve null (fica no disco,
+     * como antes) e registra alerta; se o disco está desligado, lança exceção, porque o
+     * certificado não teria onde ficar.
+     */
+    public static function valorParaGravarConteudo(string $conteudo): ?string
+    {
+        try {
+            return static::cifrarConteudoPfx($conteudo);
+        } catch (RuntimeException $e) {
+            if (!config('certificados.gravar_arquivo_disco')) {
+                throw $e;
+            }
+
+            Log::critical('Certificado gravado só em disco: chave de criptografia indisponível.', [
+                'motivo' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Confere, relendo do banco, se o conteúdo gravado devolve os bytes enviados.
+     *
+     * Se não devolver e o disco estiver ligado, limpa a coluna (o fallback lê o
+     * arquivo recém-gravado). Com o disco desligado, lança exceção.
+     */
+    public function garantirConteudoGravado(string $conteudo): void
+    {
+        $gravado = $this->fresh();
+
+        if (!$gravado || !$gravado->conteudoNoBanco()) {
+            // Nada no banco: só é válido se o arquivo foi para o disco
+            if (!config('certificados.gravar_arquivo_disco')) {
+                throw new RuntimeException("O conteúdo do certificado {$this->id} não foi gravado no banco.");
+            }
+
+            return;
+        }
+
+        if ($this->conteudoGravadoConfere($gravado, $conteudo)) {
+            return;
+        }
+
+        Log::critical('Conteúdo do certificado não conferiu após gravar.', [
+            'certificado_id' => $this->id,
+            'empresa_id' => $this->empresa_id,
+        ]);
+
+        if (!config('certificados.gravar_arquivo_disco')) {
+            throw new RuntimeException("Não foi possível gravar o conteúdo do certificado {$this->id}.");
+        }
+
+        $this->forceFill(['arquivo_conteudo' => null])->save();
+    }
+
+    protected function conteudoGravadoConfere(self $gravado, string $conteudo): bool
+    {
+        try {
+            return hash_equals(hash('sha256', $conteudo), hash('sha256', $gravado->conteudoPfx()));
+        } catch (RuntimeException $e) {
+            return false;
+        }
+    }
+
+    protected function decifrarConteudo(string $valor): string
+    {
+        if (strncmp($valor, self::PREFIXO_SENHA_CIFRADA, strlen(self::PREFIXO_SENHA_CIFRADA)) !== 0) {
+            throw new RuntimeException("O conteúdo do certificado {$this->id} está em formato desconhecido.");
+        }
+
+        try {
+            return static::encrypterSenha()->decryptString(
+                substr($valor, strlen(self::PREFIXO_SENHA_CIFRADA))
+            );
+        } catch (DecryptException $e) {
+            Log::error('Não foi possível decifrar o conteúdo do certificado.', [
+                'certificado_id' => $this->id,
+                'empresa_id' => $this->empresa_id,
+            ]);
+
+            throw new RuntimeException(
+                "O certificado {$this->id} não pôde ser decifrado: "
+                . 'CERTIFICADO_SENHA_CHAVE incorreta ou valor corrompido.',
+                0,
+                $e
+            );
+        }
+    }
+
+    /**
+     * Valor da coluna. Se a consulta não selecionou a coluna (select parcial),
+     * busca no banco em vez de cair para o disco por engano.
+     */
+    protected function valorArquivoConteudo(): ?string
+    {
+        if (!array_key_exists('arquivo_conteudo', $this->attributes) && $this->exists && $this->getKey()) {
+            try {
+                $this->attributes['arquivo_conteudo'] = static::query()
+                    ->whereKey($this->getKey())
+                    ->value('arquivo_conteudo');
+            } catch (QueryException $e) {
+                // Coluna ainda não criada (código publicado antes da migration): segue pelo disco
+                $this->attributes['arquivo_conteudo'] = null;
+            }
+        }
+
+        return $this->attributes['arquivo_conteudo'] ?? null;
     }
 
     protected static function encrypterSenha(): Encrypter

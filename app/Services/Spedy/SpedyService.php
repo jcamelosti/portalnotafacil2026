@@ -231,7 +231,8 @@ class SpedyService
 
     public function uploadCertificate(
         string $companyId,
-        string $certificatePath,
+        string $certificateContent,
+        string $filename,
         string $password
     ): array {
         try {
@@ -241,8 +242,9 @@ class SpedyService
                     'multipart' => [
                         [
                             'name' => 'certificateFile',
-                            'contents' => fopen($certificatePath, 'rb'),
-                            'filename' => basename($certificatePath),
+                            // Bytes do .pfx (Certificado::conteudoPfx), não mais o caminho em disco
+                            'contents' => $certificateContent,
+                            'filename' => $filename,
                             'headers' => [
                                 'Content-Type' => 'application/octet-stream',
                             ],

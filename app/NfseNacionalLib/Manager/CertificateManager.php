@@ -16,32 +16,22 @@ class CertificateManager
         
         $password = $cert->senhaDecifrada();
 
-        //$path = getenv("CAMINHO_CERTIFICADO_LOCAL") . $cert->arquivo;
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $path = getenv("CAMINHO_CERTIFICADO_LOCAL") . $cert->arquivo;
-        }else{
-            $path = getenv("CAMINHO_CERTIFICADO_PROD") . $cert->arquivo;
-        }
+        $pfxConteudo = $cert->conteudoPfx();
 
         $oCert = new \NFePHP\Common\Certificado();
-        if(getenv("AMBIENTE_PRODUCAO") == 0){
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_LOCAL");
-        }else{
-            $oCert->pathCerts = getenv("CAMINHO_CERTIFICADO_PROD");
-        }
+        $oCert->pathCerts = CertificadoModel::pastaCertificados();
         $oCert->cnpj = $empresa->cpf_cnpj;
 
-        $oCert->loadPfxFile($path, $password);
+        // Regrava <cnpj>_certKEY.pem / _pubKEY.pem, usados como caminho por SOAP e curl
+        $oCert->loadPfx($pfxConteudo, $password);
 
         $pem = $oCert->pathCerts . $empresa->cpf_cnpj . "_certKEY.pem";
-        //$pfx = $oCert->pathCerts . $empresa->cpf_cnpj . ".pfx";
-        $pfx = $oCert->pathCerts . $cert->arquivo;
-
-        //Log::info("CertificateManager: getCertificate: pfx: " . $pfx);
 
         return [
             'cert' => $pem,
-            'pfx' => $pfx,
+            // Bytes do .pfx (banco ou disco); não há mais caminho do .pfx aqui
+            'pfx_conteudo' => $pfxConteudo,
+            'pfx_nome' => basename((string) $cert->arquivo),
             'password' => $password,
             'refClassCertificado' => $oCert
         ];

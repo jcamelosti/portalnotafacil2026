@@ -148,7 +148,8 @@ class ProvedorNfseService
 
         $this->spedyService->uploadCertificate(
             $empresa->spedy_id,
-            $cd['pfx'],
+            $cd['pfx_conteudo'],
+            $cd['pfx_nome'],
             $cd['password']
         );
     }*/
@@ -201,7 +202,7 @@ class ProvedorNfseService
         if ($certificado) {
             $cd = $this->certManager->getCertificate($empresa->id);
 
-            $conteudo = file_get_contents($cd['pfx']);
+            $conteudo = $cd['pfx_conteudo'];
 
             if ($conteudo === false) {
                 throw new RuntimeException(

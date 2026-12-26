@@ -28,7 +28,7 @@ use JCamelo\NfseNacionalLib\Services\NFSeService;
 
 class EmpresasController extends Controller
 {
-    use IssnetTrait;
+    //use IssnetTrait;
 
     private $empresaModel;
     private $estadoModel;
@@ -573,7 +573,7 @@ class EmpresasController extends Controller
                 $empresa->cpf_cnpj, // 🔥 cnpj dinâmico
                 $empresa->inscricao_municipal // 🔥 inscrição municipal dinâmica
             );
-                        
+                                    
             if(isset($dados['error'])){
                 session()->flash('danger', $dados['message']);
 
@@ -877,7 +877,8 @@ class EmpresasController extends Controller
                 $cd = $this->certManager->getCertificate($empresa->id);
                 $certificadoUpload = $spedyService->uploadCertificate(
                     $empresa->spedy_id,
-                    $cd['pfx'],
+                    $cd['pfx_conteudo'],
+                    $cd['pfx_nome'],
                     $cd['password']
                 );
             }
@@ -941,7 +942,7 @@ class EmpresasController extends Controller
         $certificado = $empresa->certificado->first();
         if($certificado){
             $cd = $this->certManager->getCertificate($empresa->id);
-            $dados['arquivo_certificado_base64'] = base64_encode(file_get_contents($cd['pfx']));
+            $dados['arquivo_certificado_base64'] = base64_encode($cd['pfx_conteudo']);
             $dados['senha_certificado'] = $cd['password'];
         }
 

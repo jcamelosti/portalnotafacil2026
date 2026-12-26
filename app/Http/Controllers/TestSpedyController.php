@@ -27,7 +27,8 @@ class TestSpedyController extends Controller
             $cd = $this->certManager->getCertificate($empresa->id);
             $certificadoUpload = $spedyService->uploadCertificate(
                 $empresa->spedy_id,
-                $cd['pfx'],
+                $cd['pfx_conteudo'],
+                $cd['pfx_nome'],
                 $cd['password']
             );
 
