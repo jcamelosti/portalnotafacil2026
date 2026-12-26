@@ -28,6 +28,11 @@ class Certificado extends Model
         'arquivo'
     ];
 
+    public function empresa()
+    {
+        return $this->belongsTo(Empresa::class);
+    }
+
     public function getVencimentoValidoAttribute()
     {
        return (new \DateTime($this->data_validade)) >= new \DateTime();

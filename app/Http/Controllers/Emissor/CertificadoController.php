@@ -44,12 +44,8 @@ class CertificadoController extends Controller
             ->orderBy('razao_social', 'ASC')
             ->paginate();*/
 
-        $certificados = $this->certificadoModel
-            ->where(function ($query) use ($campos) {
-                if (isset($campos['empresa_id']) && $campos['empresa_id'] != '0') {
-                    $query->where('empresa_id', $campos['empresa_id']);
-                }
-            })
+        // Certificados das empresas próprias ou compartilhadas com o usuário
+        $acessiveis = $this->certificadoModel
             ->whereExists(function ($q) use ($userId) {
                 $q->select(DB::raw(1))
                     ->from('empresas')
@@ -73,13 +69,37 @@ class CertificadoController extends Controller
                                     ->where('empresas_compartilhadas.autorizado', 'S');
                             });
                     });
+            });
+
+        // Indicadores: sobre todos os certificados acessíveis, sem o filtro da pesquisa
+        $hoje = Carbon::today()->toDateString();
+        $resumo = (clone $acessiveis)->toBase()
+            ->selectRaw(
+                'COUNT(*) AS total,
+                 COALESCE(SUM(CASE WHEN data_validade >= ? THEN 1 ELSE 0 END), 0) AS validos,
+                 COALESCE(SUM(CASE WHEN data_validade >= ? AND data_validade <= ? THEN 1 ELSE 0 END), 0) AS vencendo,
+                 COALESCE(SUM(CASE WHEN data_validade < ? THEN 1 ELSE 0 END), 0) AS vencidos',
+                [$hoje, $hoje, Carbon::today()->addDays(30)->toDateString(), $hoje]
+            )
+            ->first();
+
+        // '' e '0' = "Selecione a Empresa" (todas)
+        $empresaFiltro = !empty($campos['empresa_id']) ? $campos['empresa_id'] : null;
+
+        $certificados = (clone $acessiveis)
+            ->with('empresa')
+            ->when($empresaFiltro, function ($query) use ($empresaFiltro) {
+                $query->where('empresa_id', $empresaFiltro);
             })
             ->orderBy('razao_social', 'ASC')
-            ->paginate();
-    
+            ->paginate()
+            ->withQueryString();
+
         return view('certificados.index')->with([
             'certificados' => $certificados,
-            'empresasList' => $empresasList
+            'empresasList' => $empresasList,
+            'resumo' => $resumo,
+            'empresaFiltro' => $empresaFiltro,
         ]);
     }
 
@@ -289,13 +309,18 @@ class CertificadoController extends Controller
                 });
         })
         ->find($id);
-        
+
+        // Inexistente ou de empresa sem acesso: antes a view quebrava com erro 500
+        abort_if(!$certificado, 404);
+
+        $certificado->load('empresa');
+
         $empresas = ['' => 'Selecione a Empresa'] + $this->empresaModel
             ->where('user_id', Auth::user()->id)
             ->orderBy('razao_social', 'asc')
             ->pluck('razao_social', 'id')
             ->all();
-       
+
         return view('certificados.editar', compact('certificado', 'empresas'));
     }
 
