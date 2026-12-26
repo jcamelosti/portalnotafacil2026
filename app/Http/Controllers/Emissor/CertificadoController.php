@@ -233,14 +233,16 @@ class CertificadoController extends Controller
                 $dadosCertificado = CertificadoDigital::lerDadosCertificado($caminhoCertificado, $request->get('password'));
 
                 if(isset($dadosCertificado['data_validade'])){
-                    $this->certificadoModel->create([
+                    $novoCertificado = $this->certificadoModel->create([
                         'user_id' => Auth::user()->id,
                         'empresa_id' => $request->get('empresa_id'),
                         'razao_social' =>  $dadosCertificado['razao_social'],
-                        'senha' => base64_encode($request->get('password')),
+                        'senha' => Certificado::valorParaGravarSenha($request->get('password')),
                         'arquivo' => $nameArquivo,
                         'data_validade' => $dadosCertificado['data_validade']
                     ]);
+
+                    $novoCertificado->garantirSenhaGravada($request->get('password'));
 
                     $this->gerarPem($empresa, $caminhoCertificado, $request->get('password'));
 
@@ -368,10 +370,12 @@ class CertificadoController extends Controller
                     if(isset($dadosCertificado['data_validade'])){
                         $certificadoUpd->update([
                             'razao_social' =>  $dadosCertificado['razao_social'],
-                            'senha' => base64_encode($request->get('password')),
+                            'senha' => Certificado::valorParaGravarSenha($request->get('password')),
                             'arquivo' => $nameArquivo,
                             'data_validade' => $dadosCertificado['data_validade']
                         ]);
+
+                        $certificadoUpd->garantirSenhaGravada($request->get('password'));
                         
                         $this->gerarPem($empresa, $caminhoCertificado, $request->get('password'));
                         
