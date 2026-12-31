@@ -486,7 +486,7 @@ class EmissorAmbienteNacionalService
                 $empresa->num_ultimo_dps = $numeroProximoDPS; //recebo o ultimo emitido
                 $empresa->save();
 
-                //Utilitarios::sendMessage("Nota SN - Emitida com Sucesso! \n\nEmpresa: {$empresa->razao_social} \nChave NFSe: {$response['chaveAcesso']}");
+                Utilitarios::sendMessage("Nota SN - Emitida com Sucesso! \n\nEmpresa: {$empresa->razao_social} \nChave NFSe: {$response['chaveAcesso']}");
 
                 Log::info($xmlNfse);
 
